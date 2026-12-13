@@ -119,7 +119,7 @@ function question(){
   $('question-title').textContent=q.title;
   $('question-text').textContent=q.text;
 
-  // Build answer buttons with hover narration
+  // Build answer buttons — click only, NO hover audio
   $('choices').replaceChildren(...q.options.map(o=>{
     const b=document.createElement('button');
     b.className='choice';
@@ -133,16 +133,7 @@ function question(){
     text.textContent=o.text;
     b.append(letter,text);
 
-    // ── Hover narration ──────────────────────────────────────────
-    b.addEventListener('mouseenter',()=>{
-      if(paused||answerLocked||screen!=='battle')return;
-      audio.hoverOption(q.id, o.id);
-    });
-    b.addEventListener('mouseleave',()=>{
-      if(answerLocked)return;
-      audio.stopHover();
-    });
-
+    // Click is the ONLY trigger — no mouseenter/mouseleave/hover audio
     b.onclick=()=>answer(o.id);
     return b;
   }));
@@ -164,10 +155,9 @@ function answer(id){
   const event=game.answer(id);
   if(!event)return;
 
-  answerLocked=true; // block further clicks during sequence
-  audio.stopHover(); // stop any hover narration immediately
+  answerLocked=true; // lock immediately on click — no further clicks possible
 
-  // Disable all choice buttons
+  // Disable all choice buttons instantly
   [...$('choices').children].forEach(b=>b.disabled=true);
   hud(event.delta);
 
@@ -176,18 +166,16 @@ function answer(id){
   if(event.kind==='cringe')animate($('flash'),'flash-hit');
   if(meme?.effect==='ashneer'){stage.update(0);freezeUntil=timeline.time+500;}
 
-  // ── VICTORY: immediate, no sequence wait ────────────────────────
+  // ── VICTORY: play reaction audio then go straight to ending ─────
   if(game.ending==='victory'){
     audio.stopAll();
     if(event.dialogue)toast(event.dialogue);
-    // play victory reaction audio then go to ending
-    const roastFile=`q${event.question}-${id.toLowerCase()}.mp3`;
-    audio.play(roastFile);
+    audio.play('q'+event.question+'-'+id.toLowerCase()+'.mp3');
     ending();
     return;
   }
 
-  // ── Show reaction screen immediately (text visible during audio) ─
+  // ── Show reaction screen immediately so text is visible ─────────
   show('reaction');
   $('reaction-kind').textContent=`${event.kind==='savage'?'TAGRA ANSWER':event.kind==='safe'?'ZINDA BACH GAYE':'AURA DAMAGE'}  /  ${event.delta>0?'+':''}${event.delta} AURA`;
   $('meme-title').textContent=meme?.label||(event.kind==='savage'?'ISKO BOLTE HAIN DHANDHA!':'JIGRA THEEK HAI.');
@@ -197,28 +185,18 @@ function answer(id){
   $('next').textContent=game.ending?'See your fate':'Next question';
   hold=false;
   reactionAt=timeline.time;
-  // reactionDuration is overridden by the audio sequence — use longer minimum
   reactionDuration=Math.max(CONFIG.reactionMs, 3000);
   animate($('reaction'),'reveal');
 
-  // ── Audio sequence: meme → roast → advance ──────────────────────
+  // ── Full sequence: meme onended → roast onended → 2s → next ─────
+  // NO fallback timer — only the audio sequence drives advancement.
   audio.playAnswerSequence(
     meme?.audio || null,
     meme?.fallback || (event.kind==='cringe'?'thud':'good'),
     event.question,
     id,
-    ()=>{
-      // sequence done — only auto-advance if player hasn't manually moved on
-      if(screen==='reaction'&&!hold){
-        advance();
-      }
-    }
+    ()=>{ if(screen==='reaction'&&!hold) advance(); }
   );
-
-  // Keep the hold/next button available for manual advance too
-  timeline.after(reactionDuration,()=>{
-    if(screen==='reaction'&&!hold)advance();
-  });
 }
 
 function advance(){

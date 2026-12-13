@@ -161,73 +161,57 @@ export class AudioManager {
   }
 
   // ─────────────────────────────────────────────────────────────────
-  // Public: Option hover narration
-  //   Plays the reaction mp3 for that option as a preview.
-  //   Stops immediately on mouse-leave / hover-another / click.
-  // ─────────────────────────────────────────────────────────────────
-  async hoverOption(qId, optionLetter) {
-    const key  = String(qId) + optionLetter.toUpperCase();
-    const file = Q_REACT[key];
-    if (!file) return;
-    await this._playVoice(file); // no onEnded needed — it auto-stops
-  }
-
-  stopHover() {
-    // Only stop if the current voice is an option hover (not a reaction)
-    // We call this on mouseleave — it always wins
-    this._stopVoice();
-  }
-
-  // ─────────────────────────────────────────────────────────────────
-  // Public: Meme + Roast sequence (wrong / right answer)
+  // Public: Answer sequence — triggered ONLY on click, never on hover
   //
-  //  Step 1 — Stop question/hover immediately (done by _playVoice)
-  //  Step 2 — Play meme SFX (existing audio file or synth fallback)
-  //            and hold for MAX(memeAudioDuration, minHoldMs)
-  //  Step 3 — Play Sheru's roast .mp3 for this question+option
-  //  Step 4 — After roast finishes, call onDone (after +500ms gap)
+  //  Step 1 — Stop any current audio immediately
+  //  Step 2 — Play meme SFX / file; wait for its onended event
+  //            (minimum 2.5s enforced via Promise.race)
+  //  Step 3 — Play Sheru's roast .mp3 fully; wait for onended
+  //  Step 4 — Wait 2000ms after roast finishes
+  //  Step 5 — Call onDone → next question, re-enable buttons
   //
-  //  memeFile   : existing meme mp3 filename (from MEMES data) or null
-  //  memeFallback: 'thud'|'good'|'scratch'|etc for synth SFX
-  //  qId        : question number 1-5
+  //  memeFile    : meme mp3 filename or null
+  //  memeFallback: synth SFX kind fallback
+  //  qId         : question number 1-5
   //  optionLetter: A-D
-  //  onDone     : called when the whole sequence finishes
+  //  onDone      : called after full sequence
   // ─────────────────────────────────────────────────────────────────
   async playAnswerSequence(memeFile, memeFallback, qId, optionLetter, onDone) {
-    const MIN_HOLD_MS = 2500; // at least 2.5s meme hold
+    const MIN_HOLD_MS = 2500;
 
-    // ── Step 1: stop whatever is playing ──────────────────────────
+    // Step 1: stop everything currently playing
     this._stopVoice();
 
-    // ── Step 2: meme SFX ──────────────────────────────────────────
-    let memeHoldMs = MIN_HOLD_MS;
+    // Step 2: play meme audio and wait for it to finish naturally
     if (memeFile) {
       const buf = await this._load(memeFile);
       if (buf) {
-        memeHoldMs = Math.max(MIN_HOLD_MS, buf.duration * 1000);
-        // play meme on voice channel (single channel — it replaces all)
-        await this._playVoice(memeFile);
+        // Wait for onended OR minimum hold, whichever is longer
+        const audioDone = new Promise(resolve => this._playVoice(memeFile, resolve));
+        const minHold   = new Promise(resolve => setTimeout(resolve, MIN_HOLD_MS));
+        await Promise.all([audioDone, minHold]);
       } else {
+        // File missing — use synth fallback + minimum hold
         this.sfx(memeFallback || 'thud');
+        await new Promise(resolve => setTimeout(resolve, MIN_HOLD_MS));
       }
     } else {
+      // No meme file — synth SFX + minimum hold
       this.sfx(memeFallback || 'thud');
+      await new Promise(resolve => setTimeout(resolve, MIN_HOLD_MS));
     }
 
-    // ── Step 3: wait for meme hold, then play roast ───────────────
-    await new Promise(resolve => setTimeout(resolve, memeHoldMs));
-
+    // Step 3: play Sheru's roast and wait for onended (full playback)
     const roastKey  = String(qId) + optionLetter.toUpperCase();
     const roastFile = Q_REACT[roastKey];
-
     if (roastFile) {
-      await new Promise(resolve => {
-        this._playVoice(roastFile, resolve);
-      });
+      await new Promise(resolve => this._playVoice(roastFile, resolve));
     }
 
-    // ── Step 4: 500ms gap then advance ────────────────────────────
-    await new Promise(resolve => setTimeout(resolve, 500));
+    // Step 4: 2 second pause after roast finishes before advancing
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    // Step 5: advance
     if (onDone) onDone();
   }
 
