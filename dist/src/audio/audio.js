@@ -39,6 +39,7 @@ export class AudioManager {
     // ── Single-channel voice slot ─────────────────────────────────
     this._voiceNode = null;  // the ONE currently playing BufferSourceNode
     this._voiceDone = null;  // onEnded callback for current voice
+    this._seqAbort  = false; // set true to cancel any in-flight playAnswerSequence
 
     // ── Background music ──────────────────────────────────────────
     this.bgNode    = null;
@@ -150,6 +151,12 @@ export class AudioManager {
     try { node.onended = null; node.stop(); } catch {}
   }
 
+  // Abort any in-flight playAnswerSequence immediately
+  abortSequence() {
+    this._seqAbort = true;
+    this._stopVoice();
+  }
+
   // ─────────────────────────────────────────────────────────────────
   // Public: Question ask audio
   //   Play the question .mp3 once. Stops when done, stays silent.
@@ -179,27 +186,30 @@ export class AudioManager {
   async playAnswerSequence(memeFile, memeFallback, qId, optionLetter, onDone) {
     const MIN_HOLD_MS = 2500;
 
+    // Reset abort flag for this new sequence
+    this._seqAbort = false;
+
     // Step 1: stop everything currently playing
     this._stopVoice();
+    if (this._seqAbort) return;
 
     // Step 2: play meme audio and wait for it to finish naturally
     if (memeFile) {
       const buf = await this._load(memeFile);
+      if (this._seqAbort) return;
       if (buf) {
-        // Wait for onended OR minimum hold, whichever is longer
         const audioDone = new Promise(resolve => this._playVoice(memeFile, resolve));
         const minHold   = new Promise(resolve => setTimeout(resolve, MIN_HOLD_MS));
         await Promise.all([audioDone, minHold]);
       } else {
-        // File missing — use synth fallback + minimum hold
         this.sfx(memeFallback || 'thud');
         await new Promise(resolve => setTimeout(resolve, MIN_HOLD_MS));
       }
     } else {
-      // No meme file — synth SFX + minimum hold
       this.sfx(memeFallback || 'thud');
       await new Promise(resolve => setTimeout(resolve, MIN_HOLD_MS));
     }
+    if (this._seqAbort) return;
 
     // Step 3: play Sheru's roast and wait for onended (full playback)
     const roastKey  = String(qId) + optionLetter.toUpperCase();
@@ -207,9 +217,11 @@ export class AudioManager {
     if (roastFile) {
       await new Promise(resolve => this._playVoice(roastFile, resolve));
     }
+    if (this._seqAbort) return;
 
     // Step 4: 2 second pause after roast finishes before advancing
     await new Promise(resolve => setTimeout(resolve, 2000));
+    if (this._seqAbort) return;
 
     // Step 5: advance
     if (onDone) onDone();
@@ -404,19 +416,22 @@ export class AudioManager {
   resume() { this.ctx?.resume();  }
 
   // ─────────────────────────────────────────────────────────────────
-  // stopAll — kills voice + synth tones, bg music keeps looping
+  // stopAll — kills voice + synth tones + aborts any sequence
+  //           bg music keeps looping
   // ─────────────────────────────────────────────────────────────────
   stopAll() {
-    this._stopVoice();
+    this.abortSequence();  // sets _seqAbort=true, stops voice node
     for (const v of this.voices) { try { v.stop(); } catch {} }
     this.voices.clear();
   }
 
   // ─────────────────────────────────────────────────────────────────
-  // stopEverything — full reset (lobby return, restart)
+  // stopEverything — full reset (lobby return, restart, scorecard)
   // ─────────────────────────────────────────────────────────────────
   stopEverything() {
     this.stopAll();
     this.stopDepression();
+    // Cancel any browser speech synthesis just in case
+    try { window.speechSynthesis?.cancel(); } catch {}
   }
 }

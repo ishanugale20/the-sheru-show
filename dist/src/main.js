@@ -16,6 +16,7 @@ let reactionAt=0,runMs=0,toastTimer;
 let last=performance.now(),reactionDuration=CONFIG.reactionMs;
 let freezeUntil=0,lastScene=0;
 let answerLocked=false; // prevents double-clicks during answer sequence
+let isScorecardActive=false; // strict guard: no gameplay can run while scorecard is shown
 
 const panels=['lobby','intro','battle','reaction','ending','results'];
 
@@ -64,12 +65,12 @@ function bossAura(n){
 // ─────────────────────────────────────────────────────────────────────────────
 async function start(name){
   if(!ready)return;
+  isScorecardActive=false;        // ← reset scorecard guard
   timeline.clear();
   freezeUntil=0;
   answerLocked=false;
   video?.cancel();
-  audio.stopAll();
-  audio.stopDepression();
+  audio.stopEverything();         // ← aborts any in-flight sequence + speech
   paused=false;
   hold=false;
   runMs=0;
@@ -151,7 +152,7 @@ function question(){
 // ANSWER — full sequence: meme hold → roast → advance
 // ─────────────────────────────────────────────────────────────────────────────
 function answer(id){
-  if(paused||screen!=='battle'||answerLocked)return;
+  if(paused||screen!=='battle'||answerLocked||isScorecardActive)return;
   const event=game.answer(id);
   if(!event)return;
 
@@ -200,7 +201,7 @@ function answer(id){
 }
 
 function advance(){
-  if(screen!=='reaction'||paused)return;
+  if(screen!=='reaction'||paused||isScorecardActive)return;
   timeline.queue=[];
   hold=false;
   if(game.ending)ending();
@@ -237,6 +238,13 @@ function ending(){
 // RESULTS
 // ─────────────────────────────────────────────────────────────────────────────
 function results(){
+  // ── Strict scorecard guard: kill ALL gameplay immediately ───────
+  isScorecardActive=true;
+  timeline.clear();               // wipe every queued timer
+  answerLocked=true;              // no more answer clicks
+  audio.stopEverything();         // abort sequence + voice + speech synthesis
+  try { window.speechSynthesis?.cancel(); } catch {}
+
   show('results');
   const r=game.snapshot(),win=r.ending==='victory';
   video.setResult(r);
@@ -309,6 +317,7 @@ function setPause(value){
 
 function lobby(){
   timeline.clear();
+  isScorecardActive=false;
   audio.stopEverything();
   video?.cancel();
   paused=false;
@@ -419,7 +428,7 @@ $('retry-load').onclick=()=>location.reload();
 function frame(now){
   const dt=Math.min(70,now-last);
   last=now;
-  if(!paused){
+  if(!paused&&!isScorecardActive){
     timeline.tick(dt);
     if(game&&!['lobby','results'].includes(screen))runMs+=dt;
     if(!video?.recording&&timeline.time>=freezeUntil&&(!stage?.mobile||now-lastScene>=32)){
@@ -432,6 +441,9 @@ function frame(now){
       const s=Math.floor(runMs/1000);
       $('run-time').textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
     }
+  } else if(isScorecardActive&&!video?.recording){
+    // Keep 3D stage rendering for the scorecard screenshot — but nothing else
+    stage?.update(0);
   }
   requestAnimationFrame(frame);
 }
