@@ -254,45 +254,48 @@ function results(){
   $('download-video').hidden=true;
   $('reel-preview').hidden=true;
   $('reel-preview').removeAttribute('src');
+  $('share-controls').hidden=true;
   $('export-video').hidden=false;
   $('export-video').disabled=false;
-  $('export-video').textContent='Create 12-second reel';
+  $('export-video').textContent='Create 30-second reel';
   $('export-progress').hidden=true;
-  $('export-status').textContent='1080 × 1920 · Vertical video · 12 seconds';
+  $('export-status').textContent='30s · 1080 × 1920 · Scorecard video';
   $('export-video').disabled=!video.supported();
-  if(!video.supported())$('export-status').textContent='Video recording unsupported. Save PNG or download the backup reel.';
-  setTimeout(()=>{if(screen==='results'&&video.supported())exportReel();},250);
+  if(!video.supported())$('export-status').textContent='Video export unsupported. Save PNG or use backup reel.';
+  // Auto-start generating the 30s reel
+  setTimeout(()=>{if(screen==='results'&&video.supported())exportReel();},400);
 }
 
 async function exportReel(){
   if(video.recording)return;
   $('export-video').disabled=true;
   $('replay').disabled=true;
-  $('share').disabled=true;
   $('download-png').disabled=true;
   $('export-progress').hidden=false;
-  $('export-status').textContent='Recording your reel… keep this tab open.';
+  $('share-controls').hidden=true;
+  $('export-status').textContent='Recording your 30s reel… keep this tab open.';
   try{
-    const r=await video.generate(p=>{
+    const r=await video.generate30(p=>{
       $('export-progress').value=p;
       $('export-video').textContent=`Creating reel… ${Math.round(p*100)}%`;
     });
     $('download-video').href=r.url;
     $('download-video').download=video.filename(r.ext);
-    $('download-video').textContent=`Download ${r.ext.toUpperCase()} reel`;
+    $('download-video').textContent=`⬇ Download 30s reel (${r.ext.toUpperCase()})`;
     $('download-video').hidden=false;
     $('reel-preview').src=r.url;
     $('reel-preview').hidden=false;
-    $('export-status').textContent=`Your 12-second reel is ready · ${(r.blob.size/1e6).toFixed(1)} MB`;
-    $('export-video').textContent='Create again';
+    $('share-controls').hidden=false;
+    $('export-status').textContent=`30s reel ready · ${(r.blob.size/1e6).toFixed(1)} MB`;
+    $('export-video').textContent='Recreate reel';
   }catch(e){
     $('export-status').textContent=e.message;
     $('export-video').textContent='Retry reel';
   }finally{
     $('export-video').disabled=false;
     $('replay').disabled=false;
-    $('share').disabled=false;
     $('download-png').disabled=false;
+    $('export-progress').hidden=true;
   }
 }
 
@@ -346,9 +349,22 @@ $('download-png').onclick=async()=>{
   try{video.download(await video.png(),video.filename('png'));toast('PNG result card saved.');}
   catch(e){toast(e.message);}
 };
-$('share').onclick=async()=>{
-  try{toast(await video.share());}
+$('share-scorecard').onclick=()=>{
+  const hidden=$('share-controls').hidden;
+  $('share-controls').hidden=!hidden;
+  $('share-scorecard').textContent=hidden?'▲ Hide share options':'Share Your Score Card';
+};
+$('share-linkedin').onclick=async()=>{
+  $('share-linkedin').disabled=true;
+  try{toast(await video.shareTo('linkedin'));}
   catch(e){if(e.name!=='AbortError')toast(e.message);}
+  finally{$('share-linkedin').disabled=false;}
+};
+$('share-instagram').onclick=async()=>{
+  $('share-instagram').disabled=true;
+  try{toast(await video.shareTo('instagram'));}
+  catch(e){if(e.name!=='AbortError')toast(e.message);}
+  finally{$('share-instagram').disabled=false;}
 };
 
 let helpWasPaused=false;

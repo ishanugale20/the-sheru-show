@@ -7,3 +7,12 @@
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .ending.defeat{z-index:30}.backup-link{display:block;text-align:center;font-size:12px;color:var(--muted);margin-top:12px;text-underline-offset:3px}
+
+/* ── 30s scorecard additions ─────────────────────────────────── */
+.card-ctas{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.whitelist-cta{width:100%;font-size:15px;text-align:center;background:#1a6b3c;border-color:#1a6b3c;color:#fff}
+.whitelist-cta:hover{background:#21874c}
+#share-scorecard{width:100%;font-size:14px}
+#share-controls{display:flex;flex-direction:column;gap:8px;margin-top:10px;animation:reveal .3s ease-out}
+.share-platform-btn{width:100%;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.share-platform-btn span{font-size:17px}
