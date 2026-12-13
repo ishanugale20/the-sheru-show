@@ -1,56 +1,82 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// AudioManager — single-channel voice/SFX system
+//
+// Rules enforced here:
+//  • Only ONE voice plays at a time. Any new play() immediately stops whatever
+//    is currently playing (stop + currentTime reset via a fresh BufferSourceNode).
+//  • Background music runs on its own independent gain node and is never
+//    interrupted by voice/SFX.
+//  • Depression slide and Sheru entry each have their own lifecycle methods.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── File map ─────────────────────────────────────────────────────────────────
+// All files live in /assets/audio/ with URL-safe names.
+export const Q_ASK = {
+  1: 'q1-ask.mp3',
+  2: 'q2-ask.mp3',
+  3: 'q3-ask.mp3',
+  4: 'q4-ask.mp3',
+  5: 'q5-ask.mp3',
+};
+
+export const Q_REACT = {
+  '1A': 'q1-a.mp3', '1B': 'q1-b.mp3', '1C': 'q1-c.mp3', '1D': 'q1-d.mp3',
+  '2A': 'q2-a.mp3', '2B': 'q2-b.mp3', '2C': 'q2-c.mp3', '2D': 'q2-d.mp3',
+  '3A': 'q3-a.mp3', '3B': 'q3-b.mp3', '3C': 'q3-c.mp3', '3D': 'q3-d.mp3',
+  '4A': 'q4-a.mp3', '4B': 'q4-b.mp3', '4C': 'q4-c.mp3', '4D': 'q4-d.mp3',
+  '5A': 'q5-a.mp3', '5B': 'q5-b.mp3', '5C': 'q5-c.mp3', '5D': 'q5-d.mp3',
+};
+
 export class AudioManager {
   constructor() {
-    this.muted      = false;
-    this.active     = null;   // current one-shot SFX / meme node
-    this.ctx        = null;
-    this.buffers    = new Map();
-    this.voices     = new Set();
+    this.muted     = false;
+    this.ctx       = null;
+    this.master    = null;   // GainNode for voice/SFX (0.5)
+    this.bgGain    = null;   // GainNode for bg music (independent)
+    this.buffers   = new Map(); // filename → AudioBuffer
+    this.voices    = new Set(); // active oscillator nodes (tones)
 
-    // ── background music ──────────────────────────────────────────
-    this.bgNode     = null;
-    this.bgGain     = null;
-    this.bgBuffer   = null;
-    this.bgReady    = false;  // unlocked + loaded
-    this.BG_NORMAL  = 0.15;   // resting volume
-    this.BG_DUCKED  = 0.05;   // volume while Sheru entry plays
+    // ── Single-channel voice slot ─────────────────────────────────
+    this._voiceNode = null;  // the ONE currently playing BufferSourceNode
+    this._voiceDone = null;  // onEnded callback for current voice
+
+    // ── Background music ──────────────────────────────────────────
+    this.bgNode    = null;
+    this.bgBuffer  = null;
+    this.bgReady   = false;
+    this.BG_NORMAL = 0.15;
+    this.BG_DUCKED = 0.05;
 
     // ── Sheru entry ───────────────────────────────────────────────
-    this.shruNode   = null;
     this.shruBuffer = null;
 
-    // ── Depression slide (defeat only) ────────────────────────────
-    this.depNode    = null;   // AudioBufferSourceNode — created fresh each play
-    this.depBuffer  = null;   // decoded once, reused
-    this.depActive  = false;  // true only while depression slide is on screen
+    // ── Depression slide ──────────────────────────────────────────
+    this.depBuffer  = null;
+    this.depActive  = false;
   }
 
   // ─────────────────────────────────────────────────────────────────
-  // Public: call once on first user interaction (the Start button)
+  // Init — call on first user interaction
   // ─────────────────────────────────────────────────────────────────
   async unlock() {
     try {
       if (!this.ctx) {
         this.ctx = new (window.AudioContext || window.webkitAudioContext)();
 
-        // master gain for SFX / meme audio (0.5 leaves headroom)
         this.master = this.ctx.createGain();
         this.master.gain.value = 0.5;
         this.master.connect(this.ctx.destination);
 
-        // also expose a MediaStream destination so ResultVideo can record
+        // MediaStream destination for ResultVideo recorder
         this.destination = this.ctx.createMediaStreamDestination();
         this.master.connect(this.destination);
 
-        // dedicated gain for bg music — bypasses master so it never
-        // gets muted by stopAll() and stays independent of SFX volume
         this.bgGain = this.ctx.createGain();
         this.bgGain.gain.value = this.muted ? 0 : this.BG_NORMAL;
         this.bgGain.connect(this.ctx.destination);
       }
-
       await this.ctx.resume();
 
-      // Load & start bg music exactly once
       if (!this.bgReady) {
         this.bgReady = true;
         await this._loadBg();
@@ -61,7 +87,171 @@ export class AudioManager {
     }
   }
 
-  // ── bg music internals ────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────
+  // Core: preload a file into the buffer cache
+  // ─────────────────────────────────────────────────────────────────
+  async _load(filename) {
+    if (this.buffers.has(filename)) return this.buffers.get(filename);
+    try {
+      const r = await fetch('/assets/audio/' + encodeURIComponent(filename));
+      if (!r.ok) throw new Error(filename + ' → ' + r.status);
+      const buf = await this.ctx.decodeAudioData(await r.arrayBuffer());
+      this.buffers.set(filename, buf);
+      return buf;
+    } catch (e) {
+      console.info('Audio load failed:', e.message);
+      return null;
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────
+  // Core: SINGLE CHANNEL play
+  //   • Immediately stops whatever is in the voice slot
+  //   • Creates a fresh BufferSourceNode for the new file
+  //   • onEnded (optional) fires when the track finishes naturally
+  //   • Returns the duration in seconds (or 0 on failure)
+  // ─────────────────────────────────────────────────────────────────
+  async _playVoice(filename, onEnded = null) {
+    // Stop current voice immediately
+    this._stopVoice();
+
+    if (!this.ctx) return 0;
+    const buf = await this._load(filename);
+    if (!buf) {
+      if (onEnded) onEnded();
+      return 0;
+    }
+
+    const node = this.ctx.createBufferSource();
+    node.buffer = buf;
+    node.loop   = false;
+    node.connect(this.master);
+    node.start(0);
+
+    this._voiceNode = node;
+    this._voiceDone = onEnded;
+
+    node.onended = () => {
+      if (this._voiceNode !== node) return; // was replaced — ignore
+      this._voiceNode = null;
+      this._voiceDone = null;
+      if (onEnded) onEnded();
+    };
+
+    return buf.duration;
+  }
+
+  // Stop the current voice immediately — no onEnded fires
+  _stopVoice() {
+    const node = this._voiceNode;
+    if (!node) return;
+    this._voiceNode = null;
+    this._voiceDone = null;
+    try { node.onended = null; node.stop(); } catch {}
+  }
+
+  // ─────────────────────────────────────────────────────────────────
+  // Public: Question ask audio
+  //   Play the question .mp3 once. Stops when done, stays silent.
+  // ─────────────────────────────────────────────────────────────────
+  async playQuestion(qId) {
+    const file = Q_ASK[qId];
+    if (!file) return;
+    await this._playVoice(file);
+  }
+
+  // ─────────────────────────────────────────────────────────────────
+  // Public: Option hover narration
+  //   Plays the reaction mp3 for that option as a preview.
+  //   Stops immediately on mouse-leave / hover-another / click.
+  // ─────────────────────────────────────────────────────────────────
+  async hoverOption(qId, optionLetter) {
+    const key  = String(qId) + optionLetter.toUpperCase();
+    const file = Q_REACT[key];
+    if (!file) return;
+    await this._playVoice(file); // no onEnded needed — it auto-stops
+  }
+
+  stopHover() {
+    // Only stop if the current voice is an option hover (not a reaction)
+    // We call this on mouseleave — it always wins
+    this._stopVoice();
+  }
+
+  // ─────────────────────────────────────────────────────────────────
+  // Public: Meme + Roast sequence (wrong / right answer)
+  //
+  //  Step 1 — Stop question/hover immediately (done by _playVoice)
+  //  Step 2 — Play meme SFX (existing audio file or synth fallback)
+  //            and hold for MAX(memeAudioDuration, minHoldMs)
+  //  Step 3 — Play Sheru's roast .mp3 for this question+option
+  //  Step 4 — After roast finishes, call onDone (after +500ms gap)
+  //
+  //  memeFile   : existing meme mp3 filename (from MEMES data) or null
+  //  memeFallback: 'thud'|'good'|'scratch'|etc for synth SFX
+  //  qId        : question number 1-5
+  //  optionLetter: A-D
+  //  onDone     : called when the whole sequence finishes
+  // ─────────────────────────────────────────────────────────────────
+  async playAnswerSequence(memeFile, memeFallback, qId, optionLetter, onDone) {
+    const MIN_HOLD_MS = 2500; // at least 2.5s meme hold
+
+    // ── Step 1: stop whatever is playing ──────────────────────────
+    this._stopVoice();
+
+    // ── Step 2: meme SFX ──────────────────────────────────────────
+    let memeHoldMs = MIN_HOLD_MS;
+    if (memeFile) {
+      const buf = await this._load(memeFile);
+      if (buf) {
+        memeHoldMs = Math.max(MIN_HOLD_MS, buf.duration * 1000);
+        // play meme on voice channel (single channel — it replaces all)
+        await this._playVoice(memeFile);
+      } else {
+        this.sfx(memeFallback || 'thud');
+      }
+    } else {
+      this.sfx(memeFallback || 'thud');
+    }
+
+    // ── Step 3: wait for meme hold, then play roast ───────────────
+    await new Promise(resolve => setTimeout(resolve, memeHoldMs));
+
+    const roastKey  = String(qId) + optionLetter.toUpperCase();
+    const roastFile = Q_REACT[roastKey];
+
+    if (roastFile) {
+      await new Promise(resolve => {
+        this._playVoice(roastFile, resolve);
+      });
+    }
+
+    // ── Step 4: 500ms gap then advance ────────────────────────────
+    await new Promise(resolve => setTimeout(resolve, 500));
+    if (onDone) onDone();
+  }
+
+  // ─────────────────────────────────────────────────────────────────
+  // Preload batches (called early so files are ready when needed)
+  // ─────────────────────────────────────────────────────────────────
+  async preload(files) {
+    if (!this.ctx) return;
+    await Promise.all(files.map(f => this._load(f)));
+  }
+
+  async preloadQuestionAudio(qId) {
+    if (!this.ctx) return;
+    const ask = Q_ASK[qId];
+    if (ask) await this._load(ask);
+    ['A','B','C','D'].forEach(l => {
+      const f = Q_REACT[String(qId) + l];
+      if (f) this._load(f); // fire and forget
+    });
+  }
+
+  // ─────────────────────────────────────────────────────────────────
+  // Background music
+  // ─────────────────────────────────────────────────────────────────
   async _loadBg() {
     try {
       if (this.bgBuffer) return;
@@ -77,13 +267,12 @@ export class AudioManager {
     if (!this.bgBuffer || !this.ctx || !this.bgGain) return;
     try { this.bgNode?.stop(); } catch {}
     this.bgNode = this.ctx.createBufferSource();
-    this.bgNode.buffer  = this.bgBuffer;
-    this.bgNode.loop    = true;
+    this.bgNode.buffer = this.bgBuffer;
+    this.bgNode.loop   = true;
     this.bgNode.connect(this.bgGain);
     this.bgNode.start(0);
   }
 
-  // Smooth ramp helper (avoids clicks)
   _rampBg(targetVol, durationSec = 0.4) {
     if (!this.bgGain || this.muted) return;
     const t = this.ctx.currentTime;
@@ -92,106 +281,89 @@ export class AudioManager {
     this.bgGain.gain.linearRampToValueAtTime(targetVol, t + durationSec);
   }
 
-  // ── Sheru entry ────────────────────────────────────────────────────
-  // Load once (called early so it's ready when the intro fires)
+  // ─────────────────────────────────────────────────────────────────
+  // Sheru entry
+  // ─────────────────────────────────────────────────────────────────
   async preloadSheru() {
-    try {
-      if (this.shruBuffer || !this.ctx) return;
-      const r = await fetch('/assets/audio/sheru-entry.mp3');
-      if (!r.ok) throw new Error('sheru-entry 404');
-      this.shruBuffer = await this.ctx.decodeAudioData(await r.arrayBuffer());
-    } catch (e) {
-      console.info('Sheru entry sound failed:', e.message);
+    if (!this.ctx) return;
+    if (!this.shruBuffer) {
+      try {
+        const r = await fetch('/assets/audio/sheru-entry.mp3');
+        if (!r.ok) throw new Error('sheru-entry 404');
+        this.shruBuffer = await this.ctx.decodeAudioData(await r.arrayBuffer());
+      } catch (e) {
+        console.info('Sheru entry sound failed:', e.message);
+      }
     }
   }
 
-  // Call when Sheru walks on stage
   playSheru() {
     if (!this.shruBuffer || !this.ctx) return;
-    // Duck bg music
     this._rampBg(this.BG_DUCKED, 0.3);
-    // Stop any previous entry node
-    try { this.shruNode?.stop(); } catch {}
-    this.shruNode = this.ctx.createBufferSource();
-    this.shruNode.buffer = this.shruBuffer;
-    this.shruNode.loop   = false;
-    this.shruNode.connect(this.master);
-    this.shruNode.start(0);
-    // Restore bg when entry finishes
-    this.shruNode.onended = () => {
+    this._stopVoice();
+    const node = this.ctx.createBufferSource();
+    node.buffer = this.shruBuffer;
+    node.loop   = false;
+    node.connect(this.master);
+    node.start(0);
+    this._voiceNode = node;
+    node.onended = () => {
+      if (this._voiceNode !== node) return;
+      this._voiceNode = null;
       if (!this.muted) this._rampBg(this.BG_NORMAL, 0.6);
     };
   }
 
-  // ── Depression slide audio ────────────────────────────────────────
-  // Preload once during game init (silent, no audio context needed yet)
+  // ─────────────────────────────────────────────────────────────────
+  // Depression slide
+  // ─────────────────────────────────────────────────────────────────
   async preloadDepression() {
-    try {
-      if (this.depBuffer || !this.ctx) return;
-      const r = await fetch('/assets/audio/depression.mp3');
-      if (!r.ok) throw new Error('depression 404');
-      this.depBuffer = await this.ctx.decodeAudioData(await r.arrayBuffer());
-    } catch (e) {
-      console.info('Depression audio failed:', e.message);
+    if (!this.ctx) return;
+    if (!this.depBuffer) {
+      try {
+        const r = await fetch('/assets/audio/depression.mp3');
+        if (!r.ok) throw new Error('depression 404');
+        this.depBuffer = await this.ctx.decodeAudioData(await r.arrayBuffer());
+      } catch (e) {
+        console.info('Depression audio failed:', e.message);
+      }
     }
   }
 
-  // Call ONLY when black depression slide becomes visible.
-  // onEnded fires after the full track plays — use it to advance to results.
   playDepression(onEnded) {
     if (!this.depBuffer || !this.ctx) {
-      // Audio not ready — still call onEnded so the game doesn't freeze
       setTimeout(onEnded, 100);
       return;
     }
-    // Guard: never double-trigger
     this.stopDepression();
     this.depActive = true;
-    // Silence bg music completely while depression plays
     this._rampBg(0, 0.2);
-    // Create a fresh source node (BufferSourceNode can only be started once)
-    this.depNode = this.ctx.createBufferSource();
-    this.depNode.buffer = this.depBuffer;
-    this.depNode.loop   = false;
-    this.depNode.connect(this.master);
-    this.depNode.start(0);
-    this.depNode.onended = () => {
-      if (!this.depActive) return; // was stopped early — do nothing
-      this.depActive = false;
-      this.depNode   = null;
-      // Restore bg music after track finishes
+    this._stopVoice();
+    const node = this.ctx.createBufferSource();
+    node.buffer = this.depBuffer;
+    node.loop   = false;
+    node.connect(this.master);
+    node.start(0);
+    this._voiceNode = node;
+    node.onended = () => {
+      if (!this.depActive) return;
+      this.depActive  = false;
+      this._voiceNode = null;
       if (!this.muted) this._rampBg(this.BG_NORMAL, 0.8);
       onEnded();
     };
   }
 
-  // Call when depression slide is forcibly dismissed (restart, lobby return).
-  // Immediately stops audio and resets state so it never bleeds into another screen.
   stopDepression() {
     if (!this.depActive) return;
     this.depActive = false;
-    try { this.depNode?.stop(); } catch {}
-    this.depNode = null;
-    // Restore bg music immediately
+    this._stopVoice();
     if (!this.muted && this.bgGain) this._rampBg(this.BG_NORMAL, 0.4);
   }
 
-  // ── preload meme audio ────────────────────────────────────────────
-  async preload(files) {
-    await Promise.all(files.map(async f => {
-      if (this.buffers.has(f)) return;
-      try {
-        const r = await fetch('/assets/audio/' + encodeURIComponent(f));
-        if (!r.ok) throw new Error(f);
-        const b = await this.ctx.decodeAudioData(await r.arrayBuffer());
-        this.buffers.set(f, b);
-      } catch (e) {
-        console.info('Audio fallback:', f);
-      }
-    }));
-  }
-
-  // ── mute toggle (affects everything including bg) ─────────────────
+  // ─────────────────────────────────────────────────────────────────
+  // Mute toggle
+  // ─────────────────────────────────────────────────────────────────
   mute(value) {
     this.muted = value;
     if (this.master) this.master.gain.value = value ? 0 : 0.5;
@@ -202,22 +374,19 @@ export class AudioManager {
     }
   }
 
-  // ── one-shot meme / SFX playback ──────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────
+  // Legacy play() — used by existing meme MEMES data entries
+  // Routes through the single-channel voice slot
+  // ─────────────────────────────────────────────────────────────────
   play(file) {
-    this.stop();
-    const b = this.buffers.get(file);
-    if (!b) { this.sfx('thud'); return; }
-    const node = this.ctx.createBufferSource();
-    node.buffer = b;
-    node.connect(this.master);
-    node.start();
-    this.active = node;
-    node.onended = () => { if (this.active === node) this.active = null; };
+    this._playVoice(file);
   }
 
-  stop() { try { this.active?.stop(); } catch {} this.active = null; }
+  stop() { this._stopVoice(); }
 
-  // ── synthesized tones ─────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────
+  // Synthesized tones (victory fanfare, hit thuds, etc.)
+  // ─────────────────────────────────────────────────────────────────
   tone(freq, seconds = 0.2, type = 'sine', delay = 0, volume = 0.3) {
     if (!this.ctx) return;
     const o = this.ctx.createOscillator();
@@ -244,24 +413,26 @@ export class AudioManager {
     else                         { this.tone(65,.4,'sine'); this.tone(110,.12,'sawtooth',0,.12); }
   }
 
-  // ── pause / resume (game pause — bg keeps looping position) ──────
+  // ─────────────────────────────────────────────────────────────────
+  // Pause / Resume (game pause dialog)
+  // ─────────────────────────────────────────────────────────────────
   pause()  { this.ctx?.suspend(); }
   resume() { this.ctx?.resume();  }
 
-  // ── stopAll: kills SFX + meme nodes, leaves bg music running ─────
+  // ─────────────────────────────────────────────────────────────────
+  // stopAll — kills voice + synth tones, bg music keeps looping
+  // ─────────────────────────────────────────────────────────────────
   stopAll() {
-    this.stop();
+    this._stopVoice();
     for (const v of this.voices) { try { v.stop(); } catch {} }
     this.voices.clear();
-    // NOTE: bgNode and shruNode are intentionally NOT stopped here
   }
 
-  // ── full reset (called on lobby return) ───────────────────────────
+  // ─────────────────────────────────────────────────────────────────
+  // stopEverything — full reset (lobby return, restart)
+  // ─────────────────────────────────────────────────────────────────
   stopEverything() {
     this.stopAll();
     this.stopDepression();
-    try { this.shruNode?.stop(); } catch {}
-    this.shruNode = null;
-    // bg music keeps looping on lobby too — only stops if page unloads
   }
 }
