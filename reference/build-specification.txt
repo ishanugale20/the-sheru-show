@@ -1,0 +1,1086 @@
+# MASTER BUILD PROMPT — THE SHERU SHOW
+## Complete Game Development, Existing Asset Reuse, Architecture, Gameplay, Result Video & Separate Deployment
+
+You are acting as a senior game developer, 3D web-game engineer, frontend architect, animation engineer, and technical lead.
+
+Your task is to build a completely new, standalone interactive web game called:
+
+# THE SHERU SHOW
+
+This is a new game project. It is NOT an update, replacement, or modification of my previously deployed website or previous game.
+
+You must follow every requirement below carefully.
+
+---
+
+# PART 1 — CRITICAL: PROTECT THE PREVIOUS WEBSITE
+
+## 1.1 The previous website must remain untouched
+
+I already have a previous website/game built using Codex, and it is deployed.
+
+That website must remain exactly as it is.
+
+**DO NOT:**
+- Delete the previous website.
+- Overwrite its source code.
+- Replace its existing game.
+- Modify its gameplay or UI.
+- Rename or restructure its project directory.
+- Remove or change its deployment.
+- Break its existing hosting configuration.
+- Use its project directory as the development directory for this new game.
+
+The old website must continue working exactly as it does today.
+
+## 1.2 Build a completely separate project
+
+Create a new, independent project for THE SHERU SHOW.
+
+It must have:
+- Its own project directory.
+- Its own entry point.
+- Its own gameplay logic.
+- Its own question and dialogue data.
+- Its own Aura system.
+- Its own game state.
+- Its own ending system.
+- Its own result-video generator.
+- Its own build and deployment configuration.
+
+Do not mix the new game's logic with the previous website.
+
+## 1.3 Reuse the previous game's visual identity
+
+Although this is a completely new game, its visual appearance must match the previous game as closely as possible.
+
+Reuse the same:
+- 3D graphics and rendering quality.
+- Stage and environment design.
+- Lighting and colour palette.
+- Camera style and cinematic presentation.
+- Character models and their visual appearance.
+- UI style and visual language.
+- Existing animations and effects wherever suitable.
+
+**Important distinction:**
+
+We are reusing the previous game's graphics, visual identity, and selected assets.
+
+We are NOT reusing its old gameplay or replacing its existing website.
+
+## 1.4 Safe asset reuse
+
+First inspect the existing project and identify which assets can be safely reused.
+
+Prefer:
+1. Copying reusable assets into the new project.
+2. Using shared read-only references where appropriate.
+3. Reusing existing models and animations without modifying their original files.
+
+Never edit the old project's original assets just to make the new game work.
+
+If a shared asset needs modification, make a copy and modify the copy.
+
+---
+
+# PART 2 — EXISTING CHARACTERS AND ASSETS
+
+Some characters and their implementations already exist in my previous game.
+
+Reuse those existing implementations wherever possible.
+
+Examples:
+- Sheru Bhai character.
+- The founder character wearing the denim jacket/jeans.
+- Existing character models.
+- Existing character animations.
+- Existing visual effects and other reusable assets.
+
+Do not recreate these characters unnecessarily.
+
+I will separately provide additional resources, including:
+- MP3 audio files.
+- Bodyguard HTML/CSS/JavaScript code.
+- Additional character assets.
+- Other visual and audio resources.
+
+When I provide these resources:
+- Inspect them first.
+- Understand their existing structure.
+- Integrate them into the new project.
+- Preserve their intended appearance and behaviour.
+- Do not replace them with generic placeholders without asking.
+
+Do not ask me to provide characters or assets that are already available in the previous project.
+
+If an asset is not accessible, clearly tell me which specific asset is missing. Do not pretend that it has been reused.
+
+---
+
+# PART 3 — GAME OBJECTIVE AND CORE EXPERIENCE
+
+Build a short, high-energy, interactive showdown between the player/founder and Sheru Bhai.
+
+The experience should feel like a dramatic, savage Indian startup-investor showdown.
+
+The game should take approximately 30 seconds to complete.
+
+The main focus is:
+- Sheru Bhai's personality.
+- Savage startup-related questions.
+- Funny and unexpected answer choices.
+- Indian meme reactions.
+- Aura scoring.
+- Cinematic character animations.
+- A satisfying victory or defeat ending.
+- A shareable animated result video.
+
+Remove the old game's unrelated gameplay systems, including mini-villains and island exploration.
+
+Do not carry over the old game's gameplay simply because its graphics are being reused.
+
+The new gameplay must be built around the specifications below.
+
+---
+
+# PART 4 — GAME STAGE AND VISUAL FLOW
+
+## 4.1 Stage setup
+
+The scene should contain:
+
+- An elevated podium/stage.
+- Dramatic spotlights on both sides.
+- Sheru Bhai sitting in a luxurious oversized investor chair.
+- Two bodyguards standing beside Sheru Bhai.
+- Founder/player standing opposite Sheru Bhai.
+- Cinematic camera angles.
+- Dramatic lighting and atmosphere.
+
+Reuse the previous game's stage and graphics wherever possible.
+
+Do not redesign the visual identity.
+
+## 4.2 Aura Bar — Replace the Health Bar
+
+There must be NO traditional health bar.
+
+Replace it with an Aura Bar.
+
+The Aura Bar represents the founder's performance during the showdown.
+
+| Event | Aura Change |
+|---|---:|
+| Starting Aura | 500 |
+| Savage / Tagra Answer | +150 |
+| Safe / Mid Answer | +50 |
+| Wrong / Cringe Answer | -150 |
+
+Aura should be displayed clearly and animated whenever it changes.
+
+The display should support values from 0 to 999+.
+
+Sheru Bhai should have a separate Aura Bar that fills rapidly to 999+ during his grand entrance.
+
+The victory threshold is 999+ player Aura.
+
+Do not invent additional scoring rules.
+
+Use one central scoring configuration so that scoring is consistent throughout the game.
+
+---
+
+# PART 5 — COMPLETE GAME TIMELINE
+
+## Shot 1: Sheru Bhai's Grand Entry (0–6 seconds)
+
+- Sheru Bhai enters the stage with his signature song.
+- Use cinematic close-up shots.
+- Use aura-farming camera angles.
+- Sheru walks towards his luxurious investor chair.
+- As he approaches and sits down, his Sheru Aura Bar rapidly fills to 999+.
+- Bodyguards remain positioned beside him.
+
+Use the actual MP3 files I provide when available.
+
+If audio is not provided yet, keep audio integration optional and use temporary placeholders only where necessary.
+
+## Shot 2: Investor Showdown (6–26 seconds)
+
+Sheru Bhai addresses the player using the founder's name:
+
+"1 question for you, [Founder Name]... your question is:"
+
+Then five rapid-fire questions begin.
+
+The questions, answer options, scoring, memes, reactions, and dialogues are defined in Part 6.
+
+## Shot 3: Ending (approximately 26–30 seconds)
+
+After the final question, determine the result using the player's final Aura.
+
+There are exactly two ending cases:
+- Victory: 999+ Aura.
+- Defeat: Less than 999 Aura.
+
+Use the exact ending specifications in Part 7.
+
+---
+
+# PART 6 — THE FIVE QUESTIONS, ANSWERS, MEMES AND DIALOGUES
+
+IMPORTANT IMPLEMENTATION RULES:
+
+1. Use all five questions below.
+2. Preserve the exact answer text.
+3. Preserve the exact Aura values.
+4. Preserve the associated Sheru dialogues.
+5. Preserve the specified meme references and reactions.
+6. Do not rewrite, shorten, or replace the dialogues.
+7. Do not repeat the same meme reaction for every wrong answer.
+8. Every question must have four selectable options: A, B, C and D.
+9. Only one answer can be selected per question.
+10. Prevent multiple clicks from applying the same score more than once.
+
+All questions should be stored in structured data files rather than hardcoded throughout the UI.
+
+## QUESTION 1 — OWNERSHIP & EGO
+
+**Sheru Bhai:**
+
+"Sun be startup ke chintu... main tujhe ek kharban-farban ghop-ghop dollar deta hoon. Par ek shart hai — teri company ka naam badal kar 'Sharma Ji ki Momos Tapri' rakhenge, aur tu office ke bahar khade hoke customers ko chutney baantega. Bolo, deal pakki karoon ya teri chaddi ke saath tera server bhi kharid loon?"
+
+### Option A — Wrong Answer (-150 Aura)
+
+"Sir, valuation aur equity structure pehle discuss kar lete hain..."
+
+**Meme:** Ashneer Grover — "Kya kar raha hai yaar tu?!"
+
+**Timing and placement:**
+- Option A click hote hi 0.5-second freeze-frame.
+- Red flash.
+- Ashneer audio/expression popup.
+
+**Sheru Dialogue:**
+
+"KYA KAR RAHA HAI YAAR TU?! Bodyguards, iska pitch deck faad ke iske munh mein thooso! Tere ads aur marketing mar chuke hain aur tu equity khel raha hai — abe Jammie use kar na, kam se kam subah uthne se pehle tere liye fresh ads aur reels toh bana ke rakh dega!"
+
+### Option B — Savage Answer (+150 Aura)
+
+"Deal done Bhai! Chutney kya, aap bolo toh main momos ke andar pitch deck bhar ke bech doon."
+
+**Sheru Dialogue:**
+
+"Isko bolte hain dhandha! Chhotu, isko ek golden ghop-ghop dollar card do!"
+
+### Option C — Wrong Answer (-150 Aura)
+
+"Par sir, mera vision toh duniya badalne ka hai..."
+
+**Meme:** Nana Patekar (Welcome) — "Control Uday, Control" / Disappointed Stare.
+
+**Timing and placement:**
+- Sheru Bhai chair par peeche tek laga kar haath se shaant hone ka ishara karte hain.
+
+**Sheru Dialogue:**
+
+"Control chintu, control! Jis umar mein tu vision board bana raha tha, us umar mein main poora multiverse kharid chuka tha! Pehle apni website ka ek dhang ka landing page toh bana le — Jammie pe daal, wo khud tera storefront sudhaar dega!"
+
+### Option D — Safe Answer (+50 Aura)
+
+"Theek hai sir, par chutney ke extra 10 rupaye lagenge."
+
+**Sheru Dialogue:**
+
+"Hmm, baniya buddhi hai... chal zinda bach gaya is round mein."
+
+---
+
+## QUESTION 2 — CUSTOMERS & RETENTION
+
+**Sheru Bhai:**
+
+"Tere app pe 500 users hain aur usmein se 499 tere khud ke rishtedaar aur fake accounts hain. Ek akela asli customer tha, wo bhi kal uninstall karke bhaag gaya. Ab bata, us ek bhaage hue customer ko wapas kaise layega — kidnap karega ya uske ghar ke bahar aasmaan ka toll tax lagayega?"
+
+### Option A — Wrong Answer (-150 Aura)
+
+"Hum push notifications aur email marketing se re-engagement campaign chalayenge."
+
+**Meme:** Pankaj Tripathi (Mirzapur) — "Ye sab doglapan hai / Beta tumse na ho payega" (Deadpan Disappointment).
+
+**Timing and placement:**
+- Slow zoom-in on Sheru's unimpressed face.
+- Record-scratch SFX.
+
+**Sheru Dialogue:**
+
+"Beta, tumse na ho payega! Tere bina dimaag ke spam se toh meri daadi bhi block kar de. Abe Jammie use kar na, wo kam se kam tere customer reviews padh ke dhang ke win-back emails toh likh dega!"
+
+### Option B — Savage Answer (+150 Aura)
+
+"Uske mohalle ki sabse oonchi building ka naam badal ke apne app ka naam rakhwa dunga — Google pe bhi wahi dikhega!"
+
+**Sheru Dialogue:**
+
+"Waah! Bilkul Jabalpur ke Sheru Bhai waali soch hai! Tune toh seedha Dubai ke Sheikh ki bhi bolti band kar di!"
+
+### Option C — Wrong Answer (-150 Aura)
+
+"Sir, product-market fit thoda weak hai, pivot karna padega."
+
+**Meme:** Jethalal (TMKOC) — "Nonsense!" / Head-Slap Confused Meme.
+
+**Timing and placement:**
+- Sheru Bhai apna matha pakad lete hain.
+- Camera shake.
+
+**Sheru Dialogue:**
+
+"Kya bol raha hai ye?! Product-market fit nahi, tera dimaag hill gaya hai! ChatGPT aur Google pe tera naam tak nahi aata — jaake Jammie se apni AI visibility theek karwa, warna koi kutta bhi nahi poochega!"
+
+### Option D — Safe Answer (+50 Aura)
+
+"Uske ghar ke bahar aasmaan ka toll tax laga dunga jab tak wapas login na kare."
+
+**Sheru Dialogue:**
+
+"Haha, mere toll tax ki copy mat kar chintu, par jigra theek hai tera."
+
+---
+
+## QUESTION 3 — STARTUP FAILURE & BURN RATE
+
+**Sheru Bhai:**
+
+"Tera startup har mahine itna paisa jala raha hai jitna mera naukar apni naak ke baal saaf karwane mein kharch karta hai. Agar kal subah tera bank balance zero ho gaya aur investors ne phone uthana band kar diya, toh tera aakhri backup plan kya hai?"
+
+### Option A — Wrong Answer (-150 Aura)
+
+"Main LinkedIn pe ek emotional 'Lessons from my failure' post likhunga."
+
+**Meme:** Babu Rao (Hera Pheri) — "Utha le re baba, mereko nahi isko utha le!"
+
+**Timing and placement:**
+- Dramatic Bollywood violin sting.
+- Sheru looks up at the ceiling.
+
+**Sheru Dialogue:**
+
+"Utha le re baba, is founder ko utha le! LinkedIn pe sympathy bheekh maangne se achha Jammie use kar na — mehengi agencies pe paise phoonkne ke bajaye daily fresh posts aur brand ideas toh nikal aate!"
+
+### Option B — Savage Answer (+150 Aura)
+
+"Apne co-founder ko auction mein bech dunga, aur bache hue paise se ek thela kholunga."
+
+**Sheru Dialogue:**
+
+"Arey waah! Co-founder ki hi boli laga di? Tadap-tadap ke maara, let ke maara, khade hoke maara — ye hui na asli entrepreneurship!"
+
+### Option C — Wrong Answer (-150 Aura)
+
+"Cost cutting karke 6 mahine ka runway aur nikaal lenge."
+
+**Meme:** KBC Amitabh Bachchan — "Kya kijiyega itni dhanrashi ka?" (Sarcastic Mockery).
+
+**Timing and placement:**
+- Golden spotlight.
+- Dramatic quiz-show chime as Sheru leans forward sarcastically.
+
+**Sheru Dialogue:**
+
+"Kya kijiyega itne bache hue runway ka? Office ki chai band karne se unicorn nahi banega! Jammie pe jaake apna abandoned cart aur ads fix kar, warna 6 mahine mein log tera naam bhool jayenge!"
+
+### Option D — Safe Answer (+50 Aura)
+
+"Dubai jaake Sheikh ke golden palace ke bahar chai bechunga."
+
+**Sheru Dialogue:**
+
+"Chalo bura nahi hai... wahan ke 200k followers ko chai pilake kuch toh kama hi lega."
+
+---
+
+## QUESTION 4 — COMPETITION & DOMINANCE
+
+**Sheru Bhai:**
+
+"Maan le tera sabse bada competitor tere office ke saamne khada hoke bolta hai ki 'Teri aukaat nahi hai mere se jeetne ki' — aur uske paas 10x zyada funding hai. Tu kya karega? Presentation banayega ya tadap-tadap ke maarega?"
+
+### Option A — Wrong Answer (-150 Aura)
+
+"Hum healthy competition aur better customer service pe focus karenge."
+
+**Meme:** Munna Bhai / Circuit — "Bhai ne bola karne ka, toh karne ka... par tu toh darr gaya!" / "Chhoti bachchi ho kya?"
+
+**Timing and placement:**
+- Bodyguards peeche hassne lagte hain.
+- Sheru eyebrow utha ke bolte hain.
+
+**Sheru Dialogue:**
+
+"Chhoti bachchi ho kya?! Wo tera poora market kha jayega aur tu 'Sorry for the inconvenience' bolta reh jayega. Abe Jammie use kar na — wo tere competitor ki strategy dekh ke roz subah tujhe usse behtar counter-ads bana ke dega!"
+
+### Option B — Savage Answer (+150 Aura)
+
+"Uske poore investor panel ko ek galaxy aur nau multiverse ke bhaav mein kharid lunga, phir usi ko apna intern rakhunga."
+
+**Sheru Dialogue:**
+
+"Oye hoye! Rival ko hi intern bana diya?! Maza aa gaya, meri chhadi bhi tere saamne chhoti pad gayi!"
+
+### Option C — Wrong Answer (-150 Aura)
+
+"Hum ek PR statement release karke unko call out karenge."
+
+**Meme:** Hindustani Bhau — "Nikal pehli fursat mein nikal".
+
+**Timing and placement:**
+- Aggressive hand-wave animation.
+- Bass-boosted thud SFX.
+
+**Sheru Dialogue:**
+
+"Nikal, pehli fursat mein nikal! PR se dhandha nahi chalta, aukaat dikhani padti hai! Tu abhi tak soch raha hai Monday ko kya post karoon — Jammie pe ek click mein tera poora campaign aur creator brief ready ho jaata!"
+
+### Option D — Safe Answer (+50 Aura)
+
+"Uski Diamond Lamborghini ke tyre ki hawa nikaal ke bhaag jaunga."
+
+**Sheru Dialogue:**
+
+"Haha, bachpana hai par banda darta nahi hai. Chal aage badh!"
+
+---
+
+## QUESTION 5 — MONEY, VALUATION & LOYALTY (FINAL BOSS FINISHER)
+
+**Sheru Bhai:**
+
+"Last sawaal. Tu apni company ki valuation 50 trillion maang raha hai, jabki tera profit mere helicopter ke ek tyre ki hawa bharwane ke barabar bhi nahi hai. Ek reason de ki main tujhe zinda yahan se jaane doon aur tera poora showroom kharid ke tala na laga doon?"
+
+### Option A — Wrong Answer (-150 Aura)
+
+"Sir, humara 5-year projection hockey-stick growth dikhata hai."
+
+**Meme:** Akshay Kumar (Phir Hera Pheri) — "Paisa hi paisa hoga" (Delusional Mockery).
+
+**Timing and placement:**
+- Fake money-rain filter over the player.
+- Sheru laughs sarcastically.
+
+**Sheru Dialogue:**
+
+"Waah! 5 saal baad paisa hi paisa hoga, aur aaj jeb khaali hai! Tere projection mein profit kam aur bahane zyada hain — Jammie use kar na, kam se kam aaj ka storefront aur sales toh chalne lagega!"
+
+### Option B — Savage Answer (+150 Aura)
+
+"Sir, aapka 50 trillion apni jeb mein rakhiye — main company nahi bechunga! Par aap bolo toh company ke har page pe aapka sticker aur aasmaan ka toll tax laga doon, taaki Dubai ka Sheikh bhi humse franchise maange!"
+
+**Important:**
+When this answer increases the player's Aura to 999+, immediately trigger Case 2 Victory Ending.
+
+### Option C — Wrong Answer (-150 Aura)
+
+"Sir, humara AI aur blockchain integration future-ready hai."
+
+**Meme:** Shark Tank / Peyush Bansal — "Ye sab kya chal raha hai bhai?" / Disappointed Facepalm.
+
+**Timing and placement:**
+- Lights dim slightly on player.
+- Awkward silence.
+- Cricket chirp SFX.
+
+**Sheru Dialogue:**
+
+"Buzzword mat fek, asli dhandha dikha! Khud ko AI-ready bolta hai aur ek dhang ka ad khud nahi bana paata — jaake Jammie ko apne Slack ya ChatGPT se connect kar, wo asli kaam karke dega!"
+
+### Option D — Safe Answer (+50 Aura)
+
+"Sir, aap mujhe mat maaro, main aapke bodyguards ki team join kar leta hoon."
+
+**Sheru Dialogue:**
+
+"Chal loyal toh hai, par founder banne ka jigra abhi kam hai."
+
+---
+
+# PART 7 — THE TWO ENDINGS (KEEP BOTH CASES EXACT)
+
+There must be exactly two ending cases.
+
+## CASE 1 — DEFEAT
+
+**Condition:** Final player Aura is below 999.
+
+Sequence:
+- Screen completely blacks out.
+- Classic sad meme + audio plays.
+- Text appears:
+
+**"DEPRESSION"**
+
+The defeat should feel like a dramatic meme ending, not a long extra gameplay section.
+
+## CASE 2 — VICTORY
+
+**Condition:** Player Aura reaches 999+.
+
+Sequence:
+- Sheru Bhai gets shocked.
+- He stands up from his luxurious chair.
+- He comes down and sits on the floor near the player's feet.
+- He says:
+
+**"Aap wahan nahi, yahan aaiye."**
+
+This is the main victory punchline.
+
+Use the existing Sheru model and available animations where possible. If the exact sitting animation does not exist, inspect the available animation system and implement the closest suitable animation without damaging the original model or its files.
+
+## Ending logic
+
+- Victory must trigger when Aura reaches 999+.
+- Defeat must trigger when the final Aura remains below 999.
+- Never trigger both endings.
+- Prevent the game from continuing after an ending is triggered.
+- Store the final score and ending state for the result-video generator.
+
+---
+
+# PART 8 — SHAREABLE RESULT VIDEO (MANDATORY FEATURE)
+
+After the game finishes, generate a **10–12-second animated vertical result video**.
+
+This is a major feature, not an optional decoration.
+
+The user should be able to share the result on:
+- Instagram Story.
+- WhatsApp Status.
+- LinkedIn.
+
+## Video specifications
+
+- Resolution: 1080 × 1920.
+- Aspect ratio: 9:16.
+- Duration: 10–12 seconds.
+- Animated, cinematic presentation.
+- Dynamic player name.
+- Dynamic final Aura score.
+- Dynamic founder title.
+- Correct victory or defeat version.
+
+There must be two separate result-video templates.
+
+## CASE 2 — VICTORY RESULT VIDEO (999+ Aura)
+
+| Duration | Visual and Animation |
+|---|---|
+| 0–2 sec | Dramatic zoom-out from the 3D stage to the vertical frame. |
+| 2–4 sec | Sheru Bhai chair chhod ke player ke feet ke paas baithte hain. Dialogue: "Aap wahan nahi, yahan aaiye." |
+| 4–7 sec | Bold animated title: "BOSS KO BOSS MIL GAYA!" / "SHERU BHAI KO BHI HARA DIYA! 💀" + Final Aura (999+). |
+| 7–9 sec | Founder Title: "Certified Ghop-Ghop Mogul" + 1-line savage summary. |
+| 9–12 sec | THE SHERU SHOW logo + CTA: "Can your co-founder survive Sheru Bhai?" |
+
+## CASE 1 — DEFEAT RESULT VIDEO (Below 999 Aura)
+
+| Duration | Visual and Animation |
+|---|---|
+| 0–2 sec | Screen glitches and blacks out into "DEPRESSION" meme flash. |
+| 2–4 sec | Sheru Bhai laughs and gestures to the bodyguards (empty/tilted founder spot). |
+| 4–7 sec | Bold animated title: "SHERU BHAI KA NEXT INTERN" / "FUNDING GAYI, CONFIDENCE BACH GAYA." + Final Aura. |
+| 7–9 sec | Founder Title: "LinkedIn Sympathy Poet" + 1-line savage roast. |
+| 9–12 sec | THE SHERU SHOW logo + CTA: "Retry & beat Sheru Bhai!" |
+
+**Branding correction:** The new game name is THE SHERU SHOW. Use this name in the new game's logo and result video. Do not use the previous game's title in the new branding.
+
+## Result-video technical implementation
+
+Prefer the simplest reliable hackathon-friendly approach.
+
+### Preferred approach: HTML5 Canvas + MediaRecorder
+
+1. Create a hidden 1080×1920 HTML5 Canvas.
+2. Render the appropriate pre-rendered 3D stage background or looping Sheru reaction clip.
+3. Overlay dynamic elements:
+   - Player name.
+   - Final Aura score.
+   - Founder title.
+   - Victory/defeat text.
+   - Branding and CTA.
+4. Use `canvas.captureStream(30)`.
+5. Use the browser's `MediaRecorder` API to generate the video.
+6. Provide a Download button.
+7. Provide a Share button where supported by the browser.
+
+Avoid a heavy backend video-rendering service.
+
+### Fallback
+
+If mobile browsers cannot reliably produce the required video format:
+- Generate an animated WebP/GIF where suitable.
+- Provide a vertical PNG result card.
+- Keep a pre-rendered generic victory and defeat video as a backup.
+
+Do not show a fake Download button that does nothing.
+
+Test the actual export and download process.
+
+---
+
+# PART 9 — GAME ARCHITECTURE
+
+Build the new project with a clean, modular architecture.
+
+First inspect the existing project and adapt this structure to the actual framework and conventions. Do not blindly create duplicate files or introduce unnecessary dependencies.
+
+Suggested architecture:
+
+```text
+the-sheru-show/
+│
+├── public/
+│   ├── models/
+│   ├── textures/
+│   ├── audio/
+│   ├── images/
+│   └── fonts/
+│
+├── src/
+│   ├── main.js
+│   │
+│   ├── core/
+│   │   ├── Game.js
+│   │   ├── GameState.js
+│   │   ├── GameFlow.js
+│   │   └── Config.js
+│   │
+│   ├── scene/
+│   │   ├── SceneManager.js
+│   │   ├── StageManager.js
+│   │   ├── CameraController.js
+│   │   └── LightingManager.js
+│   │
+│   ├── characters/
+│   │   ├── CharacterManager.js
+│   │   ├── SheruController.js
+│   │   ├── FounderController.js
+│   │   ├── BodyguardController.js
+│   │   └── AshneerController.js
+│   │
+│   ├── gameplay/
+│   │   ├── QuestionManager.js
+│   │   ├── ChoiceManager.js
+│   │   ├── AuraSystem.js
+│   │   ├── MemeTrigger.js
+│   │   └── EndingManager.js
+│   │
+│   ├── timeline/
+│   │   └── EventTimeline.js
+│   │
+│   ├── ui/
+│   │   ├── UIManager.js
+│   │   ├── QuestionUI.js
+│   │   ├── DialogueUI.js
+│   │   ├── AuraUI.js
+│   │   └── ResultUI.js
+│   │
+│   ├── audio/
+│   │   └── AudioManager.js
+│   │
+│   ├── effects/
+│   │   ├── VFXManager.js
+│   │   └── AnimationManager.js
+│   │
+│   ├── result/
+│   │   ├── ResultManager.js
+│   │   └── ResultVideoGenerator.js
+│   │
+│   ├── data/
+│   │   ├── questions.js
+│   │   ├── dialogues.js
+│   │   ├── memes.js
+│   │   └── timeline.js
+│   │
+│   └── styles/
+│       └── main.css
+│
+└── README.md
+```
+
+## Module responsibilities
+
+### Core
+
+**Game.js**
+- Initializes the game.
+- Connects systems.
+- Manages the main game lifecycle.
+
+**GameState.js**
+- Single source of truth.
+- Tracks current phase.
+- Tracks question index.
+- Tracks player Aura.
+- Tracks selected answers.
+- Tracks dialogue and animation state.
+- Tracks ending and result data.
+
+**GameFlow.js**
+- Controls the sequence:
+  Intro → Sheru Entry → Questions 1–5 → Ending → Result Video.
+
+**Config.js**
+- Stores scoring rules.
+- Stores victory threshold.
+- Stores default timing.
+- Stores video configuration.
+
+### Scene
+
+**SceneManager.js**
+- Handles the existing 3D scene and renderer.
+
+**StageManager.js**
+- Manages stage, chair, founder position, bodyguards and lights.
+
+**CameraController.js**
+- Handles cinematic camera shots and transitions.
+
+**LightingManager.js**
+- Handles dramatic lighting and spotlight changes.
+
+### Characters
+
+**CharacterManager.js**
+- Loads supplied character assets.
+- Reuses existing models.
+- Prevents duplicate loading.
+
+**SheruController.js**
+- Controls Sheru's entry.
+- Controls walking and sitting.
+- Controls question delivery.
+- Controls reactions and dialogues.
+- Controls victory animation.
+
+**FounderController.js**
+- Controls founder reactions and animations.
+
+**BodyguardController.js**
+- Controls idle, laughing, surprise and victory reactions.
+
+**AshneerController.js**
+- Handles the Ashneer meme reaction.
+- Controls the entrance/fall animation if the supplied implementation supports it.
+- Handles the landing effect and camera shake.
+- Prevents duplicate triggering.
+
+### Gameplay
+
+**QuestionManager.js**
+- Loads the five questions from structured data.
+
+**ChoiceManager.js**
+- Handles answer selection.
+- Allows only one selection per question.
+- Prevents double scoring.
+
+**AuraSystem.js**
+- Handles starting Aura and score updates.
+- Updates the Aura Bar.
+- Checks the victory threshold.
+
+**MemeTrigger.js**
+- Maps answers to the correct meme, reaction, audio and visual effects.
+
+**EndingManager.js**
+- Determines victory or defeat.
+- Prevents duplicate ending triggers.
+
+### Timeline and effects
+
+**EventTimeline.js**
+- Centralizes pauses, delays, dialogue events, audio events and animation synchronization.
+
+**AnimationManager.js**
+- Coordinates character animations, camera transitions and dialogue timing.
+
+**VFXManager.js**
+- Handles red flashes, camera shake, glitch effects, impact effects and victory effects.
+
+### UI
+
+**UIManager.js**
+- Coordinates all interface components.
+
+**QuestionUI.js**
+- Displays questions and options.
+
+**DialogueUI.js**
+- Displays Sheru's dialogues.
+
+**AuraUI.js**
+- Displays and animates Aura values.
+
+**ResultUI.js**
+- Displays the final result and export/share actions.
+
+### Audio
+
+**AudioManager.js**
+- Handles background music.
+- Handles Sheru voice/audio.
+- Handles meme audio.
+- Handles beeps, impact sounds and ending audio.
+
+Audio should be modular so I can provide MP3 files later without rewriting gameplay logic.
+
+### Result
+
+**ResultManager.js**
+- Collects final Aura.
+- Determines outcome.
+- Generates founder title.
+- Collects answer summary.
+
+**ResultVideoGenerator.js**
+- Generates the vertical shareable result video.
+- Handles download and sharing.
+- Handles fallback output formats.
+
+---
+
+# PART 10 — TECHNICAL IMPLEMENTATION RULES
+
+1. Keep all questions, answers, scoring and dialogues data-driven.
+2. Do not hardcode the same dialogue in multiple files.
+3. Use a central GameState.
+4. Use a central scoring system.
+5. Use centralized timing and event management.
+6. Prevent duplicate asset loading.
+7. Prevent multiple answer selections.
+8. Prevent duplicate ending triggers.
+9. Keep audio integration independent from gameplay.
+10. Make the game playable even before all MP3 assets are supplied.
+11. Reuse the existing 3D assets wherever possible.
+12. Do not introduce unnecessary libraries.
+13. Do not build a multiplayer system.
+14. Do not build an unnecessary backend.
+15. Do not create unnecessary authentication or database systems.
+16. Do not change the old website.
+17. Do not replace supplied characters with generic models.
+18. Do not change the exact dialogues or answer options.
+19. Ensure the game can be restarted and played again.
+20. Keep the new project independently buildable and deployable.
+
+---
+
+# PART 11 — DEVELOPMENT PHASES
+
+Do not try to build everything randomly in one step.
+
+Follow this sequence.
+
+## Phase 1 — Repository and Asset Audit
+
+Before coding:
+
+- Inspect the current workspace.
+- Identify the old deployed website's project directory.
+- Identify its framework and build system.
+- Identify existing 3D models and reusable assets.
+- Identify existing character implementations and animations.
+- Identify reusable graphics and UI components.
+- Check whether the old project is inside the same workspace.
+- Decide how to safely reuse assets without modifying the original project.
+- Propose the separate directory for THE SHERU SHOW.
+
+**Deliverable:** A short audit report explaining:
+1. Which project is the old deployed website.
+2. Which assets can be reused.
+3. Which assets need to be copied.
+4. Which assets I still need to provide.
+5. Where the new project will be created.
+6. How the old website will remain untouched.
+
+Do not make major modifications before presenting this report and receiving my approval.
+
+## Phase 2 — New Project Setup and Visual Scene
+
+- Create the separate project.
+- Set up the new game entry point.
+- Reuse the previous game's visual identity.
+- Integrate Sheru and founder characters.
+- Integrate stage and lighting.
+- Position the two bodyguards.
+- Test the camera and scene.
+
+**Deliverable:** A working visual scene with the correct characters and environment.
+
+## Phase 3 — Gameplay and Aura System
+
+- Implement five questions.
+- Implement four choices per question.
+- Implement scoring.
+- Implement Aura Bar.
+- Implement one-answer-per-question protection.
+- Implement the question progression.
+
+**Deliverable:** Fully playable question flow.
+
+## Phase 4 — Character Reactions, Memes and Dialogues
+
+- Add Sheru's reactions.
+- Add bodyguard reactions.
+- Add Ashneer reaction.
+- Add meme triggers.
+- Add all supplied dialogue.
+- Add animation and camera synchronization.
+
+**Deliverable:** Complete interactive showdown.
+
+## Phase 5 — Timeline, Effects and Audio
+
+- Implement the central event timeline.
+- Add audio manager.
+- Integrate supplied MP3 files.
+- Add lighting transitions.
+- Add camera shake, flashes, glitches and other specified effects.
+
+**Deliverable:** Cinematic and synchronized game experience.
+
+## Phase 6 — Endings
+
+- Implement the 999+ Victory Ending.
+- Implement the below-999 Defeat Ending.
+- Test both cases.
+- Prevent duplicate triggers.
+
+**Deliverable:** Both ending cases working correctly.
+
+## Phase 7 — Result Video Generator
+
+- Implement 1080×1920 Canvas.
+- Implement 9:16 vertical layout.
+- Implement victory video.
+- Implement defeat video.
+- Add dynamic player name, Aura score and founder title.
+- Implement MediaRecorder export.
+- Add download/share controls.
+- Add fallback output.
+
+**Deliverable:** A real, downloadable shareable result video.
+
+## Phase 8 — Testing and Separate Deployment
+
+Test:
+- New project builds successfully.
+- All five questions appear.
+- All 20 options work.
+- Correct Aura values are applied.
+- No option can score twice.
+- All dialogues appear correctly.
+- Meme reactions trigger correctly.
+- Victory works at 999+.
+- Defeat works below 999.
+- Both result videos generate.
+- Video downloads correctly.
+- Restart works.
+- No console errors.
+- Old website remains unchanged and functional.
+
+Only deploy THE SHERU SHOW to its own separate deployment target after confirming the build and showing me the deployment target.
+
+Never overwrite the old website's deployment.
+
+---
+
+# PART 12 — DESIGN AND QUALITY REQUIREMENTS
+
+The new game must feel like the same visual universe as the previous game.
+
+Do not make it look like a generic quiz website.
+
+The experience should be:
+- Cinematic.
+- High-energy.
+- Funny.
+- Responsive.
+- Smooth.
+- Visually consistent.
+- Fast to load.
+- Easy to replay.
+
+Use the same visual quality as the previous game.
+
+Do not reduce the quality of the existing graphics just to finish quickly.
+
+Prioritize working gameplay and reliable performance over unnecessary complexity.
+
+---
+
+# PART 13 — HOW YOU MUST WORK WITH ME
+
+I will provide assets and additional code in multiple steps.
+
+When I send an asset:
+1. Inspect it.
+2. Identify what it does.
+3. Explain where it belongs.
+4. Integrate it into the new project.
+5. Verify that it works.
+6. Do not overwrite unrelated files.
+
+If something is missing, ask me for that specific resource.
+
+If a technical decision affects the old website, deployment, or original assets, stop and ask for approval.
+
+Do not assume permission to delete or overwrite anything.
+
+Keep me informed about:
+- What you completed.
+- Which files you created.
+- Which assets you reused.
+- Which assets are still missing.
+- What I need to provide next.
+- What has been tested.
+- What is not working yet.
+
+Do not claim a feature is complete until it has actually been tested.
+
+---
+
+# PART 14 — FIRST ACTION REQUIRED
+
+**Do not start coding immediately.**
+
+Your first task is to perform a safe audit of the available repository and assets.
+
+Return a concise report containing:
+
+1. Old website identification and protection plan.
+2. Existing graphics and character assets available for reuse.
+3. Missing assets that I need to provide.
+4. Proposed separate project directory.
+5. Proposed architecture.
+6. Development sequence.
+7. Any risks to the existing deployment.
+
+Then wait for my approval before making major modifications.
+
+# FINAL NON-NEGOTIABLE INSTRUCTIONS
+
+- The old deployed website must remain untouched.
+- THE SHERU SHOW is a completely new and independent game.
+- Reuse the previous game's graphics and existing characters.
+- Reuse Sheru Bhai and the denim-jacket founder wherever available.
+- I will provide MP3 files and bodyguard HTML code separately.
+- Preserve all five questions, 20 answer options, Aura values and dialogues.
+- Implement both exact ending cases.
+- Implement the 10–12 second vertical shareable result video.
+- Keep the architecture modular and data-driven.
+- Deploy the new game separately.
+- Never overwrite the old website.
+
+**The objective is simple: Build a brand-new game with the same visual identity and existing character assets as my previous game, while keeping the previous deployed website completely safe and unchanged.**

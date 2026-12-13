@@ -1,0 +1,12 @@
+export class AudioManager {
+ constructor(){this.muted=false;this.active=null;this.ctx=null;this.buffers=new Map();this.voices=new Set();}
+ async unlock(){try{if(!this.ctx){this.ctx=new (window.AudioContext||window.webkitAudioContext)();this.master=this.ctx.createGain();this.master.gain.value=.5;this.master.connect(this.ctx.destination);this.destination=this.ctx.createMediaStreamDestination();this.master.connect(this.destination);}await this.ctx.resume();}catch(e){console.info('Audio unavailable',e.message);}}
+ async preload(files){await Promise.all(files.map(async f=>{if(this.buffers.has(f))return;try{const r=await fetch('./assets/audio/'+encodeURIComponent(f));if(!r.ok)throw Error(f);const b=await this.ctx.decodeAudioData(await r.arrayBuffer());this.buffers.set(f,b);}catch(e){console.info('Audio fallback:',f);}}));}
+ mute(value){this.muted=value;if(this.master)this.master.gain.value=value?0:.5;}
+ play(file){this.stop();const b=this.buffers.get(file);if(!b){this.sfx('thud');return;}const node=this.ctx.createBufferSource();node.buffer=b;node.connect(this.master);node.start();this.active=node;node.onended=()=>{if(this.active===node)this.active=null;};}
+ stop(){try{this.active?.stop();}catch{}this.active=null;}
+ tone(freq,seconds=.2,type='sine',delay=0,volume=.3){if(!this.ctx)return;const o=this.ctx.createOscillator(),g=this.ctx.createGain(),t=this.ctx.currentTime+delay;o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+seconds);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+seconds);this.voices.add(o);o.onended=()=>{this.voices.delete(o);o.disconnect();g.disconnect();};}
+ sfx(kind){if(kind==='good'){[330,440,660].forEach((n,i)=>this.tone(n,.25,'triangle',i*.09));}else if(kind==='victory'){[262,330,392,523,659,784].forEach((n,i)=>this.tone(n,.7,'triangle',i*.18));}else if(kind==='sad'){[392,370,330,262,220].forEach((n,i)=>this.tone(n,.8,'triangle',i*.35));}else if(kind==='cricket'){for(let i=0;i<5;i++)this.tone(3200,.045,'sine',i*.16,.08);}else if(kind==='scratch'){for(let i=0;i<8;i++)this.tone(180+i*35,.045,'sawtooth',i*.035,.12);}else if(kind==='intro'){for(let i=0;i<12;i++){this.tone(i%4?62:45,.22,'sine',i*.42,.5);if(i%2)this.tone(220,.12,'triangle',i*.42,.13);}}else{this.tone(65,.4,'sine');this.tone(110,.12,'sawtooth',0,.12);}}
+ pause(){this.ctx?.suspend();} resume(){this.ctx?.resume();}
+ stopAll(){this.stop();for(const v of this.voices){try{v.stop();}catch{}}}
+}
