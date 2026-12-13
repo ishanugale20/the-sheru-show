@@ -1,6 +1,14 @@
 {
   "outputDirectory": "dist",
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+  "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/assets/(.*).mp3",
+      "headers": [{ "key": "Content-Type", "value": "audio/mpeg" }]
+    },
+    {
+      "source": "/src/(.*).js",
+      "headers": [{ "key": "Content-Type", "value": "application/javascript" }]
+    }
   ]
 }

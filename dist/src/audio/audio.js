@@ -1,7 +1,7 @@
 export class AudioManager {
  constructor(){this.muted=false;this.active=null;this.ctx=null;this.buffers=new Map();this.voices=new Set();}
  async unlock(){try{if(!this.ctx){this.ctx=new (window.AudioContext||window.webkitAudioContext)();this.master=this.ctx.createGain();this.master.gain.value=.5;this.master.connect(this.ctx.destination);this.destination=this.ctx.createMediaStreamDestination();this.master.connect(this.destination);}await this.ctx.resume();}catch(e){console.info('Audio unavailable',e.message);}}
- async preload(files){await Promise.all(files.map(async f=>{if(this.buffers.has(f))return;try{const r=await fetch('./assets/audio/'+encodeURIComponent(f));if(!r.ok)throw Error(f);const b=await this.ctx.decodeAudioData(await r.arrayBuffer());this.buffers.set(f,b);}catch(e){console.info('Audio fallback:',f);}}));}
+ async preload(files){await Promise.all(files.map(async f=>{if(this.buffers.has(f))return;try{const r=await fetch('/assets/audio/'+encodeURIComponent(f));if(!r.ok)throw Error(f);const b=await this.ctx.decodeAudioData(await r.arrayBuffer());this.buffers.set(f,b);}catch(e){console.info('Audio fallback:',f);}}));}
  mute(value){this.muted=value;if(this.master)this.master.gain.value=value?0:.5;}
  play(file){this.stop();const b=this.buffers.get(file);if(!b){this.sfx('thud');return;}const node=this.ctx.createBufferSource();node.buffer=b;node.connect(this.master);node.start();this.active=node;node.onended=()=>{if(this.active===node)this.active=null;};}
  stop(){try{this.active?.stop();}catch{}this.active=null;}
