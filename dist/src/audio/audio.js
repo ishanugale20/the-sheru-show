@@ -17,6 +17,11 @@ export class AudioManager {
     // ── Sheru entry ───────────────────────────────────────────────
     this.shruNode   = null;
     this.shruBuffer = null;
+
+    // ── Depression slide (defeat only) ────────────────────────────
+    this.depNode    = null;   // AudioBufferSourceNode — created fresh each play
+    this.depBuffer  = null;   // decoded once, reused
+    this.depActive  = false;  // true only while depression slide is on screen
   }
 
   // ─────────────────────────────────────────────────────────────────
@@ -118,6 +123,59 @@ export class AudioManager {
     };
   }
 
+  // ── Depression slide audio ────────────────────────────────────────
+  // Preload once during game init (silent, no audio context needed yet)
+  async preloadDepression() {
+    try {
+      if (this.depBuffer || !this.ctx) return;
+      const r = await fetch('/assets/audio/depression.mp3');
+      if (!r.ok) throw new Error('depression 404');
+      this.depBuffer = await this.ctx.decodeAudioData(await r.arrayBuffer());
+    } catch (e) {
+      console.info('Depression audio failed:', e.message);
+    }
+  }
+
+  // Call ONLY when black depression slide becomes visible.
+  // onEnded fires after the full track plays — use it to advance to results.
+  playDepression(onEnded) {
+    if (!this.depBuffer || !this.ctx) {
+      // Audio not ready — still call onEnded so the game doesn't freeze
+      setTimeout(onEnded, 100);
+      return;
+    }
+    // Guard: never double-trigger
+    this.stopDepression();
+    this.depActive = true;
+    // Silence bg music completely while depression plays
+    this._rampBg(0, 0.2);
+    // Create a fresh source node (BufferSourceNode can only be started once)
+    this.depNode = this.ctx.createBufferSource();
+    this.depNode.buffer = this.depBuffer;
+    this.depNode.loop   = false;
+    this.depNode.connect(this.master);
+    this.depNode.start(0);
+    this.depNode.onended = () => {
+      if (!this.depActive) return; // was stopped early — do nothing
+      this.depActive = false;
+      this.depNode   = null;
+      // Restore bg music after track finishes
+      if (!this.muted) this._rampBg(this.BG_NORMAL, 0.8);
+      onEnded();
+    };
+  }
+
+  // Call when depression slide is forcibly dismissed (restart, lobby return).
+  // Immediately stops audio and resets state so it never bleeds into another screen.
+  stopDepression() {
+    if (!this.depActive) return;
+    this.depActive = false;
+    try { this.depNode?.stop(); } catch {}
+    this.depNode = null;
+    // Restore bg music immediately
+    if (!this.muted && this.bgGain) this._rampBg(this.BG_NORMAL, 0.4);
+  }
+
   // ── preload meme audio ────────────────────────────────────────────
   async preload(files) {
     await Promise.all(files.map(async f => {
@@ -201,6 +259,7 @@ export class AudioManager {
   // ── full reset (called on lobby return) ───────────────────────────
   stopEverything() {
     this.stopAll();
+    this.stopDepression();
     try { this.shruNode?.stop(); } catch {}
     this.shruNode = null;
     // bg music keeps looping on lobby too — only stops if page unloads
