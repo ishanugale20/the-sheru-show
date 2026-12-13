@@ -88,229 +88,540 @@ export class ResultVideo {
 
   // ── 30-second canvas draw ───────────────────────────────────────
   // t = 0..30
-  // Segment 1 (0–6s):   Aura reveal + branding
-  // Segment 2 (6–18s):  Sheru's best roast line
-  // Segment 3 (18–30s): Fate — depression OR pair pad gaye
+  // Segment 1 (0–6s):   Neon aura reveal + branding + Sheru intro
+  // Segment 2 (6–18s):  Sheru talking roast — animated character + kinetic subtitles
+  // Segment 3 (18–30s): Fate — depression meme OR pair pad gaye
   draw30(t) {
-    const x=this.ctx,w=1080,h=1920,r=this.result;
+    const c=this.ctx,W=1080,H=1920,r=this.result;
     if(!r)return;
     const win=r.ending==='victory';
-
-    // ── pick best roast from history ────────────────────────────
     const roast=this._bestRoast();
 
-    // ── background gradient ─────────────────────────────────────
-    x.fillStyle='#17101f';x.fillRect(0,0,w,h);
+    // ── helpers ─────────────────────────────────────────────────
+    const ease=x=>x<0.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+    const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+    const lerp=(a,b,t)=>a+(b-a)*t;
 
+    // ── neon glow text helper ────────────────────────────────────
+    const glowText=(text,fx,fy,size,col,glowCol,maxW)=>{
+      c.save();
+      c.shadowColor=glowCol||col;c.shadowBlur=40;
+      c.fillStyle=col;c.font=`900 ${size}px Impact,Arial`;
+      c.textAlign='center';c.fillText(text,fx,fy,maxW||W-80);
+      c.shadowBlur=0;c.restore();
+    };
+
+    // ── draw Sheru Bhai character (pure canvas) ──────────────────
+    // cx,cy = chest centre, scale, mood: 'idle'|'talk'|'bow'|'despair'
+    const drawSheru=(cx,cy,sc,mood,animT)=>{
+      c.save();c.translate(cx,cy);c.scale(sc,sc);
+
+      // ── body ────────────────────────────────────────────────
+      const bodyBob=mood==='talk'?Math.sin(animT*8)*4:mood==='idle'?Math.sin(animT*2)*2:0;
+
+      // suit jacket — dark blue/charcoal
+      c.fillStyle='#1a1a2e';
+      c.beginPath();
+      c.moveTo(-110,bodyBob);c.lineTo(-130,320+bodyBob);c.lineTo(130,320+bodyBob);c.lineTo(110,bodyBob);
+      c.closePath();c.fill();
+
+      // white shirt/collar
+      c.fillStyle='#f0e6d3';
+      c.beginPath();
+      c.moveTo(-30,bodyBob+10);c.lineTo(0,bodyBob+60);c.lineTo(30,bodyBob+10);
+      c.closePath();c.fill();
+
+      // denim jacket lapels (signature look)
+      c.fillStyle='#2255aa';
+      c.beginPath();
+      c.moveTo(-110,bodyBob);c.lineTo(-60,bodyBob+120);c.lineTo(-30,bodyBob+10);
+      c.closePath();c.fill();
+      c.beginPath();
+      c.moveTo(110,bodyBob);c.lineTo(60,bodyBob+120);c.lineTo(30,bodyBob+10);
+      c.closePath();c.fill();
+
+      // tie
+      c.fillStyle='#e52e49';
+      c.beginPath();
+      c.moveTo(-12,bodyBob+60);c.lineTo(12,bodyBob+60);c.lineTo(8,bodyBob+200);c.lineTo(0,bodyBob+220);c.lineTo(-8,bodyBob+200);
+      c.closePath();c.fill();
+
+      // arms
+      if(mood==='bow'){
+        // bow — arms forward folded (namaste)
+        const bowAngle=Math.min(1,animT*2);
+        c.fillStyle='#1a1a2e';
+        // left arm forward
+        c.save();c.translate(-80,bodyBob+80);c.rotate(lerp(0.3,1.2,bowAngle));
+        c.fillRect(-20,-15,120,38);c.restore();
+        // right arm forward
+        c.save();c.translate(80,bodyBob+80);c.rotate(lerp(-0.3,-1.2,bowAngle));
+        c.fillRect(-100,-15,120,38);c.restore();
+        // hands in namaste
+        c.fillStyle='#c8956b';
+        c.beginPath();c.arc(lerp(-80,0,bowAngle*0.8),bodyBob+lerp(140,200,bowAngle),28,0,Math.PI*2);c.fill();
+        c.beginPath();c.arc(lerp(80,0,bowAngle*0.8),bodyBob+lerp(140,200,bowAngle),28,0,Math.PI*2);c.fill();
+      } else if(mood==='despair'){
+        // despair — right hand near temple (Indian meme gesture)
+        const shake=Math.sin(animT*12)*8;
+        c.fillStyle='#1a1a2e';
+        c.save();c.translate(80,bodyBob+40);c.rotate(-0.9+Math.sin(animT*8)*0.1);
+        c.fillRect(-20,-15,100,35);c.restore();
+        // hand near temple
+        c.fillStyle='#c8956b';
+        c.beginPath();c.arc(140+shake,bodyBob-80+Math.sin(animT*12)*5,30,0,Math.PI*2);c.fill();
+        // left arm down
+        c.fillStyle='#1a1a2e';
+        c.save();c.translate(-80,bodyBob+40);c.rotate(0.4);
+        c.fillRect(-20,-15,110,35);c.restore();
+      } else {
+        // idle/talk — arms at sides with talk gesture
+        const talkSwing=mood==='talk'?Math.sin(animT*6)*0.15:0;
+        c.fillStyle='#1a1a2e';
+        c.save();c.translate(-95,bodyBob+60);c.rotate(0.2+talkSwing);
+        c.fillRect(-18,-15,110,36);c.restore();
+        c.save();c.translate(95,bodyBob+60);c.rotate(-0.2-talkSwing);
+        c.fillRect(-92,-15,110,36);c.restore();
+        // hands
+        c.fillStyle='#c8956b';
+        c.beginPath();c.arc(-95+Math.cos(0.2+talkSwing)*100,bodyBob+60+Math.sin(0.2+talkSwing)*100+20,25,0,Math.PI*2);c.fill();
+        c.beginPath();c.arc(95+Math.cos(-0.2-talkSwing)*(-100),bodyBob+60+Math.sin(-0.2-talkSwing)*100+20,25,0,Math.PI*2);c.fill();
+      }
+
+      // neck
+      c.fillStyle='#c8956b';
+      c.fillRect(-28,bodyBob-32,56,45);
+
+      // ── HEAD ────────────────────────────────────────────────
+      let headX=0,headY=bodyBob-120;
+      if(mood==='bow'){
+        const bowP=Math.min(1,animT*2);
+        headX=lerp(0,-20,bowP);headY=lerp(bodyBob-120,bodyBob+60,bowP);
+      } else if(mood==='despair'){
+        headX=Math.sin(animT*5)*6;headY=bodyBob-110;
+      } else if(mood==='talk'){
+        headX=Math.sin(animT*3)*10;headY=bodyBob-120+Math.sin(animT*4)*5;
+      }
+
+      // head shadow
+      c.fillStyle='rgba(0,0,0,0.3)';
+      c.beginPath();c.ellipse(headX+6,headY+106,96,112,0,0,Math.PI*2);c.fill();
+
+      // face
+      c.fillStyle='#c8956b';
+      c.beginPath();c.ellipse(headX,headY,90,108,0,0,Math.PI*2);c.fill();
+
+      // hair — slicked back (signature)
+      c.fillStyle='#1a1008';
+      c.beginPath();
+      c.ellipse(headX,headY-60,88,55,0,Math.PI,Math.PI*2);c.fill();
+      // hair shine
+      c.fillStyle='rgba(255,255,255,0.12)';
+      c.beginPath();c.ellipse(headX-20,headY-75,30,15,-0.3,0,Math.PI*2);c.fill();
+
+      // eyebrows — expressive
+      const browRaise=mood==='talk'?Math.sin(animT*8)*8:mood==='despair'?10:0;
+      c.fillStyle='#1a1008';c.lineWidth=8;c.lineCap='round';c.strokeStyle='#1a1008';
+      c.beginPath();c.moveTo(headX-55,headY-30-browRaise);c.quadraticCurveTo(headX-30,headY-42-browRaise,headX-10,headY-30-browRaise);c.stroke();
+      c.beginPath();c.moveTo(headX+55,headY-30-browRaise);c.quadraticCurveTo(headX+30,headY-42-browRaise,headX+10,headY-30-browRaise);c.stroke();
+
+      // eyes
+      c.fillStyle='#1a0a05';
+      c.beginPath();c.ellipse(headX-33,headY-14,16,mood==='despair'?10:14,0,0,Math.PI*2);c.fill();
+      c.beginPath();c.ellipse(headX+33,headY-14,16,mood==='despair'?10:14,0,0,Math.PI*2);c.fill();
+      // eye whites
+      c.fillStyle='#fff';
+      c.beginPath();c.ellipse(headX-37,headY-18,7,6,0,0,Math.PI*2);c.fill();
+      c.beginPath();c.ellipse(headX+37,headY-18,7,6,0,0,Math.PI*2);c.fill();
+
+      // nose
+      c.strokeStyle='#a06840';c.lineWidth=4;c.lineCap='round';
+      c.beginPath();c.moveTo(headX,headY-5);c.lineTo(headX-14,headY+18);c.lineTo(headX+14,headY+18);c.stroke();
+
+      // mouth — animated
+      c.strokeStyle='#7a3f20';c.lineWidth=5;c.lineCap='round';
+      if(mood==='talk'){
+        const mouthOpen=Math.abs(Math.sin(animT*9))*20;
+        // talking mouth open/close
+        c.beginPath();c.moveTo(headX-30,headY+42);c.quadraticCurveTo(headX,headY+50+mouthOpen,headX+30,headY+42);c.stroke();
+        if(mouthOpen>8){
+          c.fillStyle='#5a1f10';
+          c.beginPath();c.ellipse(headX,headY+50,25,mouthOpen/2,0,0,Math.PI*2);c.fill();
+        }
+      } else if(mood==='despair'){
+        // sad drooping mouth
+        c.beginPath();c.moveTo(headX-30,headY+50);c.quadraticCurveTo(headX,headY+38,headX+30,headY+50);c.stroke();
+      } else if(mood==='bow'){
+        // neutral smile
+        c.beginPath();c.moveTo(headX-25,headY+44);c.quadraticCurveTo(headX,headY+56,headX+25,headY+44);c.stroke();
+      } else {
+        // smug smirk
+        c.beginPath();c.moveTo(headX-30,headY+44);c.quadraticCurveTo(headX+5,headY+58,headX+32,headY+46);c.stroke();
+      }
+
+      // signature beard stubble
+      c.fillStyle='rgba(50,25,10,0.35)';
+      c.beginPath();c.ellipse(headX,headY+50,45,28,0,0,Math.PI);c.fill();
+
+      // glasses (iconic)
+      c.strokeStyle='#2a1a08';c.lineWidth=5;c.fillStyle='rgba(100,160,255,0.12)';
+      c.beginPath();c.rect(headX-62,headY-32,46,30);c.fill();c.stroke();
+      c.beginPath();c.rect(headX+16,headY-32,46,30);c.fill();c.stroke();
+      // bridge
+      c.beginPath();c.moveTo(headX-16,headY-16);c.lineTo(headX+16,headY-16);c.stroke();
+      // temples
+      c.beginPath();c.moveTo(headX-62,headY-16);c.lineTo(headX-90,headY-10);c.stroke();
+      c.beginPath();c.moveTo(headX+62,headY-16);c.lineTo(headX+90,headY-10);c.stroke();
+
+      c.restore();
+    };
+
+    // ── draw golden aura rays ────────────────────────────────────
+    const drawAuraRays=(cx,cy,radius,alpha,t2)=>{
+      c.save();c.globalAlpha=alpha;
+      for(let i=0;i<16;i++){
+        const angle=(i/16)*Math.PI*2+t2*0.5;
+        const len=radius*(0.7+0.3*Math.sin(t2*3+i));
+        const grd=c.createLinearGradient(cx,cy,cx+Math.cos(angle)*len,cy+Math.sin(angle)*len);
+        grd.addColorStop(0,'#f4ca70');grd.addColorStop(1,'rgba(244,202,112,0)');
+        c.strokeStyle=grd;c.lineWidth=3+Math.sin(t2*4+i)*2;
+        c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(angle)*len,cy+Math.sin(angle)*len);c.stroke();
+      }
+      c.restore();
+    };
+
+    // ── draw confetti particles ──────────────────────────────────
+    const drawConfetti=(t2,intensity)=>{
+      const cols=['#f4ca70','#e52e49','#fff4e2','#da6bf5','#78bd9c','#4fc3f7','#ff7043'];
+      for(let i=0;i<80*intensity;i++){
+        const px=((i*173+t2*120)%W);
+        const py=((i*97+t2*200+i*30)%H);
+        const size=4+Math.sin(i*0.7)*3;
+        c.fillStyle=cols[i%cols.length];
+        c.globalAlpha=0.6+0.4*Math.sin(i+t2*2);
+        c.save();c.translate(px,py);c.rotate(t2*2+i);
+        c.fillRect(-size/2,-size/4,size,size/2);
+        c.restore();
+      }
+      c.globalAlpha=1;
+    };
+
+    // ─────────────────────────────────────────────────────────────
+    // SEGMENT 1 (0–6s): Neon Aura Reveal
+    // ─────────────────────────────────────────────────────────────
     if(t<6){
-      // ── SEGMENT 1: Aura reveal ──────────────────────────────
-      const prog=Math.min(1,t/5);
-      const bg=x.createLinearGradient(0,0,w,h);
-      bg.addColorStop(0,win?'#5c2f47':'#3a2545');bg.addColorStop(1,'#130e20');
-      x.fillStyle=bg;x.fillRect(0,0,w,h);
+      const prog=clamp(t/5,0,1);
 
-      // border pulse
-      x.strokeStyle=`rgba(244,202,112,${0.3+0.3*Math.sin(t*3)})`;
-      x.lineWidth=4;x.strokeRect(48,48,w-96,h-96);
+      // animated neon gradient bg
+      const bg=c.createLinearGradient(0,0,W,H);
+      bg.addColorStop(0,win?'#3d0f2e':'#1a0d2e');
+      bg.addColorStop(0.5,win?'#1a0a2a':'#0a0518');
+      bg.addColorStop(1,'#070310');
+      c.fillStyle=bg;c.fillRect(0,0,W,H);
 
-      // branding
-      x.textAlign='center';
-      x.fillStyle='#f4ca70';x.font='900 44px Impact,Arial';x.fillText('THE SHERU SHOW',540,160);
-      x.fillStyle='#c6b1c6';x.font='22px Arial';x.fillText('JAMMIE PRESENTS  ·  BEAT THE SCROLL',540,210);
+      // animated neon grid lines
+      c.save();c.globalAlpha=0.07;c.strokeStyle='#da6bf5';c.lineWidth=1;
+      for(let i=0;i<W;i+=80){c.beginPath();c.moveTo(i,0);c.lineTo(i,H);c.stroke();}
+      for(let j=0;j<H;j+=80){c.beginPath();c.moveTo(0,j);c.lineTo(W,j);c.stroke();}
+      c.restore();
 
-      // aura number count-up
-      const displayAura=Math.round(r.aura*prog);
-      x.fillStyle=win?'#f4ca70':'#ff859b';
-      x.font='900 260px Impact,Arial';x.fillText(auraLabel(displayAura),540,700);
-      x.fillStyle='#fff4e2';x.font='bold 36px Arial';x.fillText('AURA POINTS',540,760);
+      // pulsing neon border
+      const bPulse=0.4+0.4*Math.sin(t*5);
+      c.strokeStyle=`rgba(218,107,245,${bPulse})`;c.lineWidth=6;c.strokeRect(30,30,W-60,H-60);
+      c.strokeStyle=`rgba(244,202,112,${bPulse*0.5})`;c.lineWidth=2;c.strokeRect(44,44,W-88,H-88);
 
-      // founder name
-      const nameAlpha=Math.min(1,(t-1)*1.5);
-      if(nameAlpha>0){
-        x.globalAlpha=nameAlpha;
-        x.fillStyle='#fff4e2';x.font='900 68px Impact,Arial';x.fillText(r.name.toUpperCase(),540,900,900);
-        x.fillStyle='#c6b1c6';x.font='28px Arial';x.fillText(r.title,540,960,880);
-        x.globalAlpha=1;
+      // branding header
+      c.textAlign='center';
+      c.shadowColor='#da6bf5';c.shadowBlur=30;
+      c.fillStyle='#f4ca70';c.font='900 52px Impact,Arial';c.fillText('THE SHERU SHOW',W/2,140);
+      c.shadowBlur=0;
+      c.fillStyle='#c6b1c6';c.font='bold 24px Arial';c.fillText('JAMMIE PRESENTS  ·  BEAT THE SCROLL',W/2,195);
+
+      // Sheru Bhai — idle, entering from right
+      const sheruX=lerp(W+200,W/2+80,ease(clamp(t/2,0,1)));
+      drawSheru(sheruX,980,1.4,'idle',t);
+
+      // aura count-up — big neon number
+      const displayAura=Math.round(r.aura*ease(prog));
+      c.shadowColor=win?'#f4ca70':'#ff859b';c.shadowBlur=60;
+      c.fillStyle=win?'#f4ca70':'#ff859b';
+      c.font='900 300px Impact,Arial';c.textAlign='center';
+      c.fillText(auraLabel(displayAura),W/2,680);
+      c.shadowBlur=0;
+      c.fillStyle='#fff4e2';c.font='900 48px Impact,Arial';c.fillText('AURA',W/2,740);
+
+      // founder name fade in
+      const nA=clamp((t-1.5)*1.5,0,1);
+      if(nA>0){
+        c.globalAlpha=nA;
+        c.fillStyle='#fff4e2';c.font='900 72px Impact,Arial';c.fillText(r.name.toUpperCase(),W/2,840,900);
+        c.fillStyle='#c6b1c6';c.font='28px Arial';c.fillText(r.title,W/2,895,880);
+        c.globalAlpha=1;
       }
 
-      // Jammie tag
-      const tagAlpha=Math.min(1,(t-3)*2);
-      if(tagAlpha>0){
-        x.globalAlpha=tagAlpha;
-        x.fillStyle='#1a6b3c';x.fillRect(290,1050,500,70);
-        x.fillStyle='#fff';x.font='bold 28px Arial';x.fillText('🚀 Whitelist at jammie.ai',540,1093);
-        x.globalAlpha=1;
+      // Jammie CTA badge
+      const jA=clamp((t-3.5)*2,0,1);
+      if(jA>0){
+        c.globalAlpha=jA;
+        // green pill
+        c.fillStyle='#1a6b3c';
+        c.beginPath();c.roundRect(255,1130,570,80,40);c.fill();
+        c.fillStyle='#fff';c.font='bold 30px Arial';
+        c.fillText('🚀 Whitelist at jammie.ai',W/2,1180);
+        c.globalAlpha=1;
       }
 
+    // ─────────────────────────────────────────────────────────────
+    // SEGMENT 2 (6–18s): Sheru Talking Roast
+    // ─────────────────────────────────────────────────────────────
     } else if(t<18){
-      // ── SEGMENT 2: Sheru's roast ────────────────────────────
-      const seg=(t-6)/12; // 0→1 over 12s
+      const seg=clamp((t-6)/12,0,1);
+      const lt=t-6; // local time 0–12
 
-      // dark dramatic bg
-      const bg=x.createLinearGradient(0,0,0,h);
-      bg.addColorStop(0,'#2a0d1a');bg.addColorStop(1,'#0d0812');
-      x.fillStyle=bg;x.fillRect(0,0,w,h);
+      // moody dramatic bg — dark purple/red
+      const bg=c.createLinearGradient(0,0,0,H);
+      bg.addColorStop(0,'#1a0510');bg.addColorStop(0.4,'#0d0318');bg.addColorStop(1,'#060110');
+      c.fillStyle=bg;c.fillRect(0,0,W,H);
 
-      // red spotlight beam
-      x.save();
-      const beamAlpha=0.08+0.04*Math.sin(t*2);
-      const beamGrad=x.createRadialGradient(540,0,100,540,0,1100);
-      beamGrad.addColorStop(0,`rgba(229,46,73,${beamAlpha})`);
-      beamGrad.addColorStop(1,'rgba(229,46,73,0)');
-      x.fillStyle=beamGrad;x.fillRect(0,0,w,h);x.restore();
+      // animated red spotlight from top
+      const spotGrd=c.createRadialGradient(W/2,-50,80,W/2,-50,900);
+      spotGrd.addColorStop(0,'rgba(229,46,73,0.18)');
+      spotGrd.addColorStop(0.6,'rgba(229,46,73,0.04)');
+      spotGrd.addColorStop(1,'rgba(0,0,0,0)');
+      c.fillStyle=spotGrd;c.fillRect(0,0,W,H);
 
-      // "SHERU BHAI ROAST" label
-      x.textAlign='center';
-      x.fillStyle='#e52e49';x.font='900 38px Impact,Arial';
-      x.fillText('💬 SHERU BHAI KA ROAST',540,180);
+      // scanline texture
+      c.save();c.globalAlpha=0.06;c.fillStyle='#000';
+      for(let y=0;y<H;y+=3){c.fillRect(0,y,W,1);}
+      c.restore();
 
-      // quote marks
-      const quoteAlpha=Math.min(1,seg*4);
-      x.globalAlpha=quoteAlpha*0.15;
-      x.fillStyle='#f4ca70';x.font='900 400px Georgia';x.fillText('"',200,700);
-      x.globalAlpha=1;
+      // ── SHERU front and centre, talking ──
+      // slight zoom-in over the segment
+      const zoom=1.4+seg*0.25;
+      const shakeX=lt>8?Math.sin(lt*15)*6:0; // dramatic shake at end
+      drawSheru(W/2+shakeX,1150,zoom,'talk',lt);
 
-      // roast text — reveal word by word
-      x.fillStyle='#fff4e2';
+      // neon "ROAST" label
+      c.textAlign='center';
+      c.shadowColor='#e52e49';c.shadowBlur=25;
+      c.fillStyle='#e52e49';c.font='900 44px Impact,Arial';
+      c.fillText('💬 SHERU BHAI KA ROAST',W/2,120);
+      c.shadowBlur=0;
+
+      // giant quote mark bg
+      c.globalAlpha=0.07;
+      c.fillStyle='#f4ca70';c.font='900 500px Georgia';
+      c.fillText('"',120,750);
+      c.globalAlpha=1;
+
+      // roast subtitle — kinetic word-by-word reveal
       const words=roast.text.split(' ');
-      const revealCount=Math.max(1,Math.round(words.length*Math.min(1,seg*2.5)));
+      const revealCount=Math.max(1,Math.round(words.length*clamp(seg*2.2,0,1)));
       const partial=words.slice(0,revealCount).join(' ');
-      x.font='bold 52px Arial';
-      this._wrapCentered(x,partial,540,420,940,68,12);
+
+      // subtitle box bg
+      c.fillStyle='rgba(0,0,0,0.65)';
+      c.beginPath();c.roundRect(50,220,980,480,16);c.fill();
+
+      // kinetic text with colour-popping last word
+      c.fillStyle='#fff4e2';c.font='bold 54px Arial';
+      const lines=this._splitLines(c,partial,920,54);
+      const startY=220+240-((lines.length-1)*72)/2;
+      lines.forEach((line,i)=>{
+        // last word in gold
+        if(i===lines.length-1&&revealCount<words.length){
+          c.fillStyle='#fff4e2';
+        } else if(i===lines.length-1){
+          c.fillStyle='#f4ca70';
+          c.shadowColor='#f4ca70';c.shadowBlur=15;
+        } else {
+          c.fillStyle='#fff4e2';c.shadowBlur=0;
+        }
+        c.fillText(line,W/2,startY+i*72,960);
+        c.shadowBlur=0;
+      });
 
       // source tag
-      if(seg>0.4){
-        const srcAlpha=Math.min(1,(seg-0.4)*3);
-        x.globalAlpha=srcAlpha;
-        x.fillStyle='#f4ca70';x.font='bold 28px Arial';
-        x.fillText('— Sheru Bhai, to '+r.name,540,1200,900);
-        x.globalAlpha=1;
+      if(seg>0.5){
+        const sA=clamp((seg-0.5)*4,0,1);
+        c.globalAlpha=sA;
+        c.fillStyle='#f4ca70';c.font='bold 30px Arial';
+        c.fillText('— Sheru Bhai, to '+r.name,W/2,730,900);
+        c.globalAlpha=1;
       }
 
-      // aura badge bottom
-      if(seg>0.6){
-        const badgeAlpha=Math.min(1,(seg-0.6)*4);
-        x.globalAlpha=badgeAlpha;
-        x.fillStyle='#2d1b38';x.fillRect(240,1300,600,120);
-        x.strokeStyle='#f4ca7066';x.lineWidth=2;x.strokeRect(240,1300,600,120);
-        x.fillStyle='#f4ca70';x.font='900 70px Impact,Arial';x.textAlign='center';
-        x.fillText(auraLabel(r.aura)+' AURA',540,1385);
-        x.globalAlpha=1;
+      // aura badge — slides up from bottom
+      if(seg>0.65){
+        const bA=clamp((seg-0.65)*5,0,1);
+        const bY=lerp(H+100,1420,ease(bA));
+        c.save();c.globalAlpha=bA;
+        // badge bg
+        const bdgGrd=c.createLinearGradient(200,bY-80,880,bY+40);
+        bdgGrd.addColorStop(0,'#2d1b38');bdgGrd.addColorStop(1,'#1a1030');
+        c.fillStyle=bdgGrd;
+        c.beginPath();c.roundRect(200,bY-80,680,130,12);c.fill();
+        c.strokeStyle='#f4ca7066';c.lineWidth=2;
+        c.beginPath();c.roundRect(200,bY-80,680,130,12);c.stroke();
+        c.fillStyle='#f4ca70';c.font='900 80px Impact,Arial';c.textAlign='center';
+        c.fillText(auraLabel(r.aura)+' AURA',W/2,bY);
+        c.restore();
       }
 
+    // ─────────────────────────────────────────────────────────────
+    // SEGMENT 3 (18–30s): Fate
+    // ─────────────────────────────────────────────────────────────
     } else {
-      // ── SEGMENT 3: Fate ─────────────────────────────────────
-      const seg=(t-18)/12; // 0→1 over 12s
+      const seg=clamp((t-18)/12,0,1);
+      const lt=t-18;
 
       if(!win){
-        // DEPRESSION fate
-        const flicker=Math.sin(t*17)*0.04;
-        x.fillStyle=`rgb(${Math.round(flicker*20)},0,${Math.round(flicker*10)})`;
-        x.fillRect(0,0,w,h);
+        // ── DEPRESSION FATE ─────────────────────────────────
+        // desaturated, dark, moody
+        const flicker=Math.sin(t*23)*0.025;
+        c.fillStyle=`rgb(${Math.round(flicker*15)},0,${Math.round(flicker*8)})`;
+        c.fillRect(0,0,W,H);
 
-        // scanlines
-        for(let y=0;y<h;y+=4){
-          x.fillStyle='rgba(0,0,0,0.25)';x.fillRect(0,y,w,2);
+        // heavy scanlines
+        c.save();c.globalAlpha=0.35;c.fillStyle='#000';
+        for(let y=0;y<H;y+=4){c.fillRect(0,y,W,2);}
+        c.restore();
+
+        // vignette
+        const vig=c.createRadialGradient(W/2,H/2,300,W/2,H/2,900);
+        vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(0,0,0,0.85)');
+        c.fillStyle=vig;c.fillRect(0,0,W,H);
+
+        // Sheru despair — front centre, hand near temple
+        const sheruAlpha=clamp(lt*1.5,0,1);
+        c.globalAlpha=sheruAlpha;
+        drawSheru(W/2,1050,1.55,'despair',lt);
+        c.globalAlpha=1;
+
+        // "DEPRESSION" title — dramatic slow zoom
+        const dZoom=1+seg*0.15;
+        c.save();c.translate(W/2,H/2);c.scale(dZoom,dZoom);
+        c.textAlign='center';
+        c.shadowColor='rgba(229,46,73,0.9)';c.shadowBlur=50;
+        c.fillStyle='#ffffff';
+        c.font='900 148px Georgia';
+        c.fillText('DEPRESSION',0,0);
+        c.shadowBlur=0;
+        c.restore();
+
+        const tA=clamp((seg-0.15)*3,0,1);
+        if(tA>0){
+          c.globalAlpha=tA;
+          c.textAlign='center';
+          c.fillStyle='#aaaaaa';c.font='bold 38px Arial';
+          c.fillText('Funding gone. Dreams pending.',W/2,980,900);
+          c.fillStyle='#555';c.font='bold 30px Arial';
+          c.fillText('Aura: '+r.aura+' points',W/2,1040);
+          c.globalAlpha=1;
         }
 
-        const textAlpha=Math.min(1,seg*3);
-        x.globalAlpha=textAlpha;
-        x.textAlign='center';
-        x.fillStyle='#ffffff';x.font='900 160px Georgia';
-        x.fillText('DEPRESSION',540,780);
-        x.font='bold 40px Arial';x.fillStyle='#aaaaaa';
-        x.fillText('Funding gone. Dreams pending.',540,880,900);
-
-        if(seg>0.3){
-          x.fillStyle='#444';x.font='bold 32px Arial';
-          x.fillText('Aura: '+r.aura+' points',540,980);
+        // glitch bars
+        if(Math.random()<0.12){
+          c.save();c.globalAlpha=Math.random()*0.5;
+          c.fillStyle=`rgba(229,46,73,1)`;
+          c.fillRect(0,Math.random()*H,W,Math.random()*10+2);
+          c.restore();
         }
+
         if(seg>0.6){
-          x.fillStyle='#1a6b3c';x.fillRect(290,1100,500,70);
-          x.fillStyle='#fff';x.font='bold 26px Arial';
-          x.fillText('Try again at jammie.ai',540,1143);
-        }
-        x.globalAlpha=1;
-
-        // red glitch bars
-        if(Math.random()<0.08){
-          x.fillStyle=`rgba(229,46,73,${Math.random()*0.4})`;
-          x.fillRect(0,Math.random()*h,w,Math.random()*8+2);
+          const gA=clamp((seg-0.6)*4,0,1);
+          c.globalAlpha=gA;
+          c.fillStyle='#1a6b3c';
+          c.beginPath();c.roundRect(255,1200,570,80,40);c.fill();
+          c.fillStyle='#fff';c.font='bold 28px Arial';
+          c.textAlign='center';c.fillText('Try again at jammie.ai',W/2,1250);
+          c.globalAlpha=1;
         }
 
       } else {
-        // PAIR PAD GAYE fate
-        const bg=x.createLinearGradient(0,0,w,h);
-        bg.addColorStop(0,'#4a2c1a');bg.addColorStop(0.5,'#2a1f10');bg.addColorStop(1,'#130e20');
-        x.fillStyle=bg;x.fillRect(0,0,w,h);
+        // ── PAIR PAD GAYE FATE ───────────────────────────────
+        // golden, glorious, celebratory
+        const bg=c.createLinearGradient(0,0,W,H);
+        bg.addColorStop(0,'#2a1505');bg.addColorStop(0.4,'#1a1008');bg.addColorStop(1,'#0d0a04');
+        c.fillStyle=bg;c.fillRect(0,0,W,H);
 
-        // golden particle rain
-        for(let i=0;i<40;i++){
-          const px=((i*137+t*60)%w);
-          const py=((i*83+t*80)%h);
-          x.fillStyle=`rgba(244,202,112,${0.3+0.3*Math.sin(i+t*3)})`;
-          x.beginPath();x.arc(px,py,2+Math.sin(i)*2,0,Math.PI*2);x.fill();
-        }
+        // aura rays behind Sheru
+        const rayAlpha=clamp(seg*3,0,0.6);
+        drawAuraRays(W/2,900,600,rayAlpha,t);
 
-        x.textAlign='center';
-        const appear=Math.min(1,seg*2.5);
-        x.globalAlpha=appear;
+        // confetti
+        if(seg>0.3)drawConfetti(t,clamp((seg-0.3)*2,0,1));
+
+        // Sheru bowing — bow animation
+        const bowProgress=clamp((lt-1)/4,0,1);
+        c.globalAlpha=clamp(lt*2,0,1);
+        drawSheru(W/2,1050,1.55,'bow',bowProgress);
+        c.globalAlpha=1;
 
         // "PAIR PAD GAYE" title
-        x.fillStyle='#f4ca70';x.font='900 100px Impact,Arial';
-        x.fillText('SHERU BHAI',540,300);
-        x.font='900 80px Impact,Arial';x.fillStyle='#fff4e2';
-        x.fillText('PAIR PAD GAYE 🙇',540,400);
-
-        x.fillStyle='#c6b1c6';x.font='28px Arial';
-        x.fillText(r.name+' ne Sheru ko jeet liya.',540,480,900);
+        const titA=clamp(seg*4,0,1);
+        c.globalAlpha=titA;
+        c.textAlign='center';
+        c.shadowColor='#f4ca70';c.shadowBlur=50;
+        c.fillStyle='#f4ca70';c.font='900 108px Impact,Arial';
+        c.fillText('SHERU BHAI',W/2,220);
+        c.shadowBlur=20;
+        c.fillStyle='#fff4e2';c.font='900 88px Impact,Arial';
+        c.fillText('PAIR PAD GAYE 🙇',W/2,330);
+        c.shadowBlur=0;
+        c.fillStyle='#c6b1c6';c.font='30px Arial';
+        c.fillText(r.name+' ne Sheru ko jeet liya.',W/2,400,900);
+        c.globalAlpha=1;
 
         // giant aura
-        x.fillStyle='#f4ca70';x.font='900 220px Impact,Arial';
-        x.fillText(auraLabel(r.aura),540,780);
-        x.fillStyle='#fff4e2';x.font='bold 36px Arial';x.fillText('FINAL AURA',540,840);
-
-        if(seg>0.4){
-          x.fillStyle='#f4ca70';x.font='bold 40px Arial';
-          x.fillText('Aap wahan nahi, yahan aaiye.',540,960,900);
+        if(seg>0.25){
+          const aA=clamp((seg-0.25)*4,0,1);
+          c.globalAlpha=aA;
+          c.shadowColor='#f4ca70';c.shadowBlur=70;
+          c.fillStyle='#f4ca70';c.font='900 240px Impact,Arial';
+          c.fillText(auraLabel(r.aura),W/2,730);
+          c.shadowBlur=0;
+          c.fillStyle='#fff4e2';c.font='900 48px Impact,Arial';
+          c.fillText('FINAL AURA',W/2,790);
+          c.globalAlpha=1;
         }
 
-        if(seg>0.65){
-          x.fillStyle='#1a6b3c';x.fillRect(240,1050,600,80);
-          x.fillStyle='#fff';x.font='bold 28px Arial';
-          x.fillText('🚀 Whitelist at jammie.ai',540,1100);
-        }
-        x.globalAlpha=1;
-
-        // confetti burst
         if(seg>0.5){
-          const confAlpha=Math.min(1,(seg-0.5)*3)*0.7;
-          for(let i=0;i<60;i++){
-            const cx=540+Math.sin(i*0.9+t)*350*(seg-0.5)*2;
-            const cy=600+Math.cos(i*1.1+t)*200*(seg-0.5)*2;
-            const cols=['#f4ca70','#e52e49','#fff4e2','#da6bf5','#78bd9c'];
-            x.fillStyle=cols[i%cols.length];
-            x.globalAlpha=confAlpha;
-            x.beginPath();x.arc(cx,cy,5,0,Math.PI*2);x.fill();
-          }
-          x.globalAlpha=1;
+          const qA=clamp((seg-0.5)*4,0,1);
+          c.globalAlpha=qA;
+          c.fillStyle='#f4ca70';c.font='bold 40px Arial';
+          c.textAlign='center';
+          c.fillText('Aap wahan nahi, yahan aaiye.',W/2,860,900);
+          c.globalAlpha=1;
+        }
+
+        if(seg>0.7){
+          const jA=clamp((seg-0.7)*5,0,1);
+          c.globalAlpha=jA;
+          c.fillStyle='#1a6b3c';
+          c.beginPath();c.roundRect(230,1200,620,80,40);c.fill();
+          c.fillStyle='#fff';c.font='bold 30px Arial';
+          c.textAlign='center';c.fillText('🚀 Whitelist at jammie.ai',W/2,1250);
+          c.globalAlpha=1;
         }
       }
     }
 
-    // ── watermark bottom ────────────────────────────────────────
-    x.textAlign='center';x.fillStyle='rgba(198,177,198,0.5)';x.font='20px Arial';
-    x.fillText('THE SHERU SHOW  ·  jammie.ai',540,1870);
+    // ── watermark always visible ─────────────────────────────────
+    c.textAlign='center';c.fillStyle='rgba(198,177,198,0.45)';c.font='bold 22px Arial';
+    c.fillText('THE SHERU SHOW  ·  jammie.ai',W/2,H-28);
   }
 
-  // helper: centred multi-line text
-  _wrapCentered(ctx,text,x,y,maxW,lineH,maxL=10){
-    const words=String(text).split(/\s+/);let line='',lines=[];
-    for(const w of words){const n=line?line+' '+w:w;if(ctx.measureText(n).width>maxW&&line){lines.push(line);line=w;}else line=n;}
+  // split text into lines fitting maxW at given fontSize
+  _splitLines(ctx,text,maxW,fontSize){
+    ctx.font=`bold ${fontSize}px Arial`;
+    const words=text.split(' ');let line='',lines=[];
+    for(const w of words){
+      const n=line?line+' '+w:w;
+      if(ctx.measureText(n).width>maxW&&line){lines.push(line);line=w;}
+      else line=n;
+    }
     if(line)lines.push(line);
-    const slice=lines.slice(0,maxL);
-    const totalH=(slice.length-1)*lineH;
-    slice.forEach((l,i)=>ctx.fillText(l,x,y-totalH/2+i*lineH,maxW));
+    return lines;
   }
 
   // pick the most memorable roast from game history
